@@ -157,7 +157,9 @@ ${g.ids.map((id) => testCard(id, lang)).join('\n')}
 <span>${icon('clock')} ${t(lang, 'trust_3')}</span>
 </div>
 </div>
-<div class="hero-visual">${heroArt()}</div>
+<div class="hero-visual">${heroArt(GROUPS.flatMap((g) => g.ids).map((id) => ({
+    id, href: url('test', lang, id), name: byId[id][lang].name, glyph: icon(byId[id].icon)
+  })), t(lang, 'hero_orbit_label'))}</div>
 </div>
 </header>
 
@@ -176,6 +178,26 @@ ${chips}
 <p>${t(lang, 'finder_result')}</p>
 <a class="btn btn--primary btn--sm" href="#" data-finder-slot></a>
 </div>
+</div>
+</div>
+</section>
+
+<section class="section section--tight health-map" id="health-map" hidden>
+<div class="wrap">
+<div class="health-map__head">
+<div>
+<h2>${t(lang, 'home_map_title')}</h2>
+<p>${t(lang, 'home_map_desc')}</p>
+</div>
+<span class="health-map__count tnum" data-map-count></span>
+</div>
+<div class="health-map__grid">
+${GROUPS.flatMap((g) => g.ids).map((id) => `<a class="health-map__tile" data-tone="${id}" data-map="${id}" href="${url('test', lang, id)}">
+<span class="health-map__icon">${icon(byId[id].icon)}</span>
+<span class="health-map__name">${byId[id][lang].name}</span>
+<span class="health-map__score tnum" data-map-score>${t(lang, 'home_map_todo')}</span>
+<span class="health-map__bar"><i></i></span>
+</a>`).join('\n')}
 </div>
 </div>
 </section>
@@ -384,6 +406,9 @@ function testMain(test, lang) {
   const sci = SCIENCE[test.id];
   const low = sample.custom ? (sample.custom[lang] || sample.custom.en).low : t(lang, `scale_${sample.anchorKey}_low`);
   const high = sample.custom ? (sample.custom[lang] || sample.custom.en).high : t(lang, `scale_${sample.anchorKey}_high`);
+  /* Beş ölçüm maddesi, soru bankasındaki beş alanla aynı sırada yazıldı;
+     başlıkları sonuç ekranındaki alan adlarıyla birebir aynı. */
+  const domainNames = Object.values(QUESTIONS[test.id].groupNames[lang]);
 
   return `<header class="test-hero" data-tone="${test.id}">
 <div class="test-hero__art">${ILLUSTRATIONS[test.id]}</div>
@@ -403,9 +428,9 @@ function testMain(test, lang) {
 <main id="main" data-tone="${test.id}">
 <section class="doc-section">
 <h2>${t(lang, 'test_measures')}</h2>
-<ul class="measure-list">
-${c.measures.map((m) => `<li>${icon('check')}<span>${m}</span></li>`).join('\n')}
-</ul>
+<ol class="measure-list">
+${c.measures.map((m, i) => `<li><span class="measure-list__n">${String(i + 1).padStart(2, '0')}</span><div><strong>${domainNames[i] || ''}</strong><span>${m}</span></div></li>`).join('\n')}
+</ol>
 </section>
 
 <section class="doc-section">
@@ -458,6 +483,21 @@ ${others.map((o) => `<a href="${url('test', lang, o.id)}" data-tone="${o.id}">${
    TEST EKRANI
    --------------------------------------------------------------- */
 
+/* Test ekranındaki canlı şekil: beş eksen ve iki kılavuz beşgen.
+   Çokgenin kendisini quiz.js cevaplar geldikçe çizer. */
+function shapeSvg(lang) {
+  const pt = (i, r) => {
+    const a = (-90 + i * 72) * Math.PI / 180;
+    return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+  };
+  const ring = (r) => 'M' + [0, 1, 2, 3, 4].map((i) => pt(i, r)).join('L') + 'Z';
+  const axes = [0, 1, 2, 3, 4].map((i) => `M0 0L${pt(i, 20)}`).join('');
+  return `<svg class="shape" viewBox="-24 -24 48 48" role="img" aria-label="${t(lang, 'quiz_shape')}">
+<path class="shape__grid" d="${ring(20)}${ring(10)}"/><path class="shape__axis" d="${axes}"/>
+<path class="shape__poly" d=""/>
+</svg>`;
+}
+
 function quizMain(lang) {
   return `<main id="main" class="quiz-shell">
 <div class="quiz-top">
@@ -474,7 +514,10 @@ function quizMain(lang) {
 <div class="quiz-main" hidden>
 <div class="progress">
 <div class="progress__meta">
+<span class="progress__left">
+${shapeSvg(lang)}
 <span class="progress__count">…</span>
+</span>
 <span class="progress__right">
 <span class="progress__left-time"></span>
 <span class="progress__mode">${t(lang, 'quiz_mode_full')}</span>
@@ -487,6 +530,12 @@ function quizMain(lang) {
 </div>
 
 <section class="qcard">
+<div class="qbreak" hidden>
+<span class="qbreak__check">${icon('check')}</span>
+<p class="qbreak__done"></p>
+<p class="qbreak__next"></p>
+<div class="qbreak__dots" aria-hidden="true"></div>
+</div>
 <div class="qcard__inner">
 <span class="qcard__index"></span>
 <h2 id="question-text" tabindex="-1">…</h2>
@@ -496,7 +545,7 @@ function quizMain(lang) {
 </div>
 <div class="scale" role="radiogroup" aria-labelledby="question-text"></div>
 </div>
-<p class="scale-hint"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> = 10 · <kbd>Enter</kbd> ›</p>
+<p class="scale-hint" hidden>${t(lang, 'quiz_kbd_hint')}</p>
 </section>
 
 <div class="qfoot">
@@ -547,6 +596,18 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <h2>${icon('list-checks')} ${t(lang, 'res_plan_title')}</h2>
 <p>${t(lang, 'res_plan_desc')}</p>
 <ol class="plan" id="plan"></ol>
+<div class="tracker" id="tracker" hidden>
+<div class="tracker__head">
+<h3>${icon('calendar')} ${t(lang, 'res_track_title')}</h3>
+<p>${t(lang, 'res_track_desc')}</p>
+</div>
+<p class="tracker__step"><span>${t(lang, 'res_track_picked')}</span> <strong id="tracker-step"></strong></p>
+<div class="tracker__grid" id="tracker-grid"></div>
+<div class="tracker__foot">
+<span class="tracker__count tnum" id="tracker-count"></span>
+<button type="button" class="btn btn--quiet btn--sm no-print" id="tracker-print">${icon('printer')} ${t(lang, 'res_track_print')}</button>
+</div>
+</div>
 </section>
 
 <section class="panel panel--flag" id="flags-panel" hidden>
@@ -555,9 +616,24 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <ul class="flags" id="flags"></ul>
 </section>
 
+<section class="panel panel--breath no-print" id="breath-panel" hidden>
+<h2>${t(lang, 'res_breath_title')}</h2>
+<p>${t(lang, 'res_breath_desc')}</p>
+<div class="breath">
+<div class="breath__stage" aria-hidden="true"><span class="breath__ring"></span><span class="breath__core"></span></div>
+<p class="breath__label tnum" id="breath-label" aria-live="polite"></p>
+<button type="button" class="btn btn--primary btn--sm" id="breath-btn">${t(lang, 'res_breath_start')}</button>
+</div>
+<p class="breath__src">${t(lang, 'res_breath_src')} ${['30245619', '35623448'].map((id) => {
+    const r = SCIENCE.stress.refs.find((x) => x.pmid === id);
+    return `<a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener noreferrer">${r.en.split(' et al.')[0]} ${r.en.match(/(\d{4})$/)[1]}</a>`;
+  }).join(' · ')}</p>
+</section>
+
 <section class="panel">
 <h2>${t(lang, 'res_breakdown_title')}</h2>
 <p>${t(lang, 'res_breakdown_desc')}</p>
+<figure class="radar" id="radar" hidden></figure>
 <div class="themes" id="breakdown"></div>
 </section>
 
@@ -567,6 +643,7 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <section class="panel">
 <h2>${t(lang, 'res_share_title')}</h2>
 <p>${t(lang, 'res_share_desc')}</p>
+<canvas id="share-canvas" class="share-preview" width="1080" height="1080" role="img" aria-label="${t(lang, 'res_share_title')}"></canvas>
 <div class="share-row">
 <button type="button" class="share-btn share-btn--native" data-share="native" hidden>${icon('share')} ${t(lang, 'res_native')}</button>
 <button type="button" class="share-btn share-btn--x" data-share="x">${icon('x-brand')} ${t(lang, 'res_x')}</button>
@@ -575,7 +652,6 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <button type="button" class="share-btn share-btn--ghost" data-share="image">${icon('image')} ${t(lang, 'res_image')}</button>
 </div>
 <p class="share-hint">${t(lang, 'res_image_hint')}</p>
-<canvas id="share-canvas" width="1080" height="1080"></canvas>
 </section>
 
 <section class="panel">
@@ -591,18 +667,18 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <button type="button" class="btn btn--quiet btn--sm mt-4" id="history-clear">${t(lang, 'res_history_clear')}</button>
 </section>
 
-<section class="panel">
-<h2>${t(lang, 'res_expert')}</h2>
-<p>${t(lang, 'res_expert_desc')}</p>
-<div class="actions">
-<a class="action-btn action-btn--mail" id="mail-btn" href="mailto:info@shentechin.com">${icon('mail')} ${t(lang, 'res_premium')}</a>
-<p class="action-note">${t(lang, 'res_premium_note')}</p>
-<a class="action-btn" id="retake-btn" href="${url('home', lang)}">${icon('refresh')} ${t(lang, 'res_again')}</a>
-<button type="button" class="action-btn" id="remind-btn">${icon('bell')} ${t(lang, 'res_remind')}</button>
+<section class="panel panel--next">
+<h2>${t(lang, 'res_next_title')}</h2>
+<p>${t(lang, 'res_next_desc')}</p>
+<button type="button" class="btn btn--primary btn--block" id="remind-btn">${icon('bell')} ${t(lang, 'res_remind')}</button>
 <p class="action-note">${t(lang, 'res_remind_note')}</p>
-<button type="button" class="action-btn no-print" id="print-btn">${icon('printer')} ${t(lang, 'res_print')}</button>
-<a class="action-btn" href="${url('home', lang)}">${icon('arrow-left')} ${t(lang, 'res_retry')}</a>
+<div class="link-row">
+<a id="retake-btn" href="${url('home', lang)}">${icon('refresh')} ${t(lang, 'res_again')}</a>
+<button type="button" class="no-print" id="print-btn">${icon('printer')} ${t(lang, 'res_print')}</button>
+<a href="${url('home', lang)}">${icon('arrow-left')} ${t(lang, 'res_retry')}</a>
 </div>
+<p class="expert-line">${icon('mail')} ${t(lang, 'res_expert_line')} <a id="mail-btn" href="mailto:info@shentechin.com">${t(lang, 'res_premium')}</a></p>
+<p class="action-note">${t(lang, 'res_premium_note')}</p>
 </section>
 
 <section class="panel panel--evidence" id="evidence-panel">
@@ -664,6 +740,7 @@ for (const lang of LANGS) {
     title: t(lang, 'home_doc_title'), desc: t(lang, 'home_doc_desc'),
     ogImage: ogFor('home', lang),
     css: ['home.css'], main: homeMain(lang),
+    scripts: ['home.js'], inlineJs: runtime(lang, RUNTIME_KEYS.home),
     breadcrumb: [{ name: 'ShenTechin MED', url: absUrl('home', lang) }]
   }));
 
@@ -695,7 +772,7 @@ for (const lang of LANGS) {
   writePage(filePath('quiz', lang), page({
     kind: 'quiz', lang, noindex: true,
     title: t(lang, 'quiz_doc_title'), desc: t(lang, 'quiz_doc_desc'),
-    css: ['quiz.css'], scripts: ['quiz.js'],
+    css: ['quiz.css'], scripts: ['quiz.js'], focus: true,
     inlineJs: runtime(lang, RUNTIME_KEYS.quiz),
     main: quizMain(lang)
   }));
@@ -704,7 +781,7 @@ for (const lang of LANGS) {
   writePage(filePath('result', lang), page({
     kind: 'result', lang, noindex: true,
     title: t(lang, 'res_doc_title'), desc: t(lang, 'res_doc_desc'),
-    css: ['result.css'], scripts: ['result.js'],
+    css: ['result.css'], scripts: ['result.js', 'report.js'],
     inlineJs: runtime(lang, RUNTIME_KEYS.result),
     main: resultMain(lang)
   }));
@@ -754,6 +831,7 @@ for (const lang of LANGS) {
       title: `${article[lang].title} — ShenTechin MED`, desc: article[lang].desc,
       ogType: 'article', ogImage: ogFor(`art-${article.slug}`, lang),
       css: ['doc.css'], main: articleMain(article, lang, prepared),
+      scripts: prepared.body.includes('data-hypno') ? ['diagram.js'] : [],
       article: {
         headline: article[lang].title,
         date: article.date,
@@ -821,6 +899,20 @@ for (const lang of LANGS) {
 }
 
 /* ---------------------------------------------------------------
+   SAYFA BETİKLERİ
+
+   Kaynak assets/js/src/ altında, açıklamalarıyla birlikte. Tarayıcıya
+   giden assets/js/*.js küçültülmüş kopyadır (yorum ve girinti atılır,
+   satırlar birleştirilmez — bkz. lib/minify.mjs). Elle düzenlemeyin.
+   --------------------------------------------------------------- */
+
+const SCRIPTS = ['app', 'quiz', 'result', 'report', 'home', 'diagram'];
+for (const name of SCRIPTS) {
+  write(`assets/js/${name}.js`,
+    minifyJs(fs.readFileSync(path.join(ROOT, `assets/js/src/${name}.js`), 'utf8')) + '\n');
+}
+
+/* ---------------------------------------------------------------
    SITEMAP / ROBOTS / SW / MANIFEST
    --------------------------------------------------------------- */
 
@@ -870,7 +962,7 @@ write('site.webmanifest', manifest('en'));
 /* Service worker sürümü: kaynak dosyaların içeriğinden türetilir, böylece
    yalnızca gerçekten bir şey değiştiğinde önbellek tazelenir. */
 const stamp = [
-  'assets/js/app.js', 'assets/js/quiz.js', 'assets/js/result.js',
+  ...SCRIPTS.map((n) => `assets/js/${n}.js`),
   'assets/css/src/core.css', 'tools/build.mjs'
 ].map((f) => fs.statSync(path.join(ROOT, f)).size).join('-');
 

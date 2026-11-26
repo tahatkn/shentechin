@@ -254,7 +254,7 @@ export const UI = {
     res_copy: 'Copy link',
     res_copied: 'Link copied',
     res_image: 'Save as image',
-    res_image_hint: 'Creates a square card you can post.',
+    res_image_hint: 'The pattern around the ring is drawn from your own answers, so no two cards are alike.',
     res_share_text: 'My {test} score on ShenTechin MED: {score}. Check yours:',
 
     res_expert: 'Questions about your result?',
@@ -282,7 +282,44 @@ export const UI = {
     res_empty_desc: 'Complete one of the assessments and your summary will appear here.',
     res_empty_btn: 'Choose an assessment',
     res_shared_note: 'You are looking at a result someone shared with you.',
-    res_shared_cta: 'Take the same assessment'
+    res_shared_cta: 'Take the same assessment',
+
+    /* ---------- tasarım yenilemesi (2026-11) ---------- */
+    quiz_kbd_hint: 'Keyboard: <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> for 10 · <kbd>Enter</kbd> to continue',
+    quiz_section_done: '{name} — done',
+    quiz_section_next: 'Next up: {name}',
+    quiz_shape: 'The shape of your answers so far',
+
+    res_score_title: 'Points this answer earned',
+    res_reverse_note: 'on this question a low answer is the healthy one',
+    res_radar_title: 'Score by area',
+    res_radar_now: 'This attempt',
+    res_radar_prev: 'Previous attempt',
+    res_next_title: 'Your next step',
+    res_next_desc: 'Pick one change from your plan, keep it for two weeks, then retake the assessment and compare.',
+    res_expert_line: 'Questions about your result?',
+    res_track_title: 'Your 14-day card',
+    res_track_desc: 'Pick one step from your plan and tick each day you do it. Saved only in this browser.',
+    res_track_pick: 'Make this my step',
+    res_track_picked: 'Your step',
+    res_track_day: 'Day {n}',
+    res_track_count: '{n} of 14 days',
+    res_track_print: 'Print the card',
+    res_breath_title: 'A two-minute breathing break',
+    res_breath_desc: 'In for four, out for six — the out-breath longer than the in-breath. Follow the circle; it takes twelve breaths.',
+    res_breath_start: 'Start',
+    res_breath_stop: 'Stop',
+    res_breath_in: 'Breathe in',
+    res_breath_out: 'Breathe out',
+    res_breath_left: '{n} breaths left',
+    res_breath_done: 'Done. Notice how your shoulders and jaw feel now.',
+    res_breath_src: 'Why this pace:',
+
+    home_map_title: 'Your health map',
+    home_map_desc: 'Each tile fills with its colour once you complete that assessment. Stored only in this browser.',
+    home_map_todo: 'Not yet',
+    home_map_count: '{n} of 9 completed',
+    hero_orbit_label: 'Go straight to an assessment'
   },
 
   tr: {
@@ -528,7 +565,7 @@ export const UI = {
     res_copy: 'Bağlantıyı kopyala',
     res_copied: 'Bağlantı kopyalandı',
     res_image: 'Görsel olarak kaydet',
-    res_image_hint: 'Paylaşabileceğiniz kare bir kart oluşturur.',
+    res_image_hint: 'Halkanın çevresindeki desen kendi cevaplarınızdan çizilir; iki kart birbirinin aynı olmaz.',
     res_share_text: 'ShenTechin MED’de {test} skorum: {score}. Sen de bak:',
 
     res_expert: 'Sonucunuzla ilgili sorunuz mu var?',
@@ -556,7 +593,44 @@ export const UI = {
     res_empty_desc: 'Değerlendirmelerden birini tamamlayın, özetiniz burada görünsün.',
     res_empty_btn: 'Bir değerlendirme seçin',
     res_shared_note: 'Birinin sizinle paylaştığı bir sonuca bakıyorsunuz.',
-    res_shared_cta: 'Aynı değerlendirmeyi yapın'
+    res_shared_cta: 'Aynı değerlendirmeyi yapın',
+
+    /* ---------- tasarım yenilemesi (2026-11) ---------- */
+    quiz_kbd_hint: 'Klavye: <kbd>1</kbd>–<kbd>9</kbd>, 10 için <kbd>0</kbd> · devam için <kbd>Enter</kbd>',
+    quiz_section_done: '{name} — tamam',
+    quiz_section_next: 'Sıradaki: {name}',
+    quiz_shape: 'Şu ana kadarki cevaplarınızın şekli',
+
+    res_score_title: 'Bu cevabın aldığı puan',
+    res_reverse_note: 'bu soruda düşük cevap sağlıklı olandır',
+    res_radar_title: 'Alanlara göre puan',
+    res_radar_now: 'Bu deneme',
+    res_radar_prev: 'Önceki deneme',
+    res_next_title: 'Sıradaki adımınız',
+    res_next_desc: 'Planınızdan tek bir değişiklik seçin, iki hafta sürdürün, sonra değerlendirmeyi tekrar yapıp karşılaştırın.',
+    res_expert_line: 'Sonucunuzla ilgili sorunuz mu var?',
+    res_track_title: '14 günlük kartınız',
+    res_track_desc: 'Planınızdan tek bir adım seçin ve yaptığınız her gün işaretleyin. Yalnızca bu tarayıcıda saklanır.',
+    res_track_pick: 'Adımım bu olsun',
+    res_track_picked: 'Seçtiğiniz adım',
+    res_track_day: '{n}. gün',
+    res_track_count: '14 günün {n} günü',
+    res_track_print: 'Kartı yazdır',
+    res_breath_title: 'İki dakikalık nefes molası',
+    res_breath_desc: 'Dörtte alın, altıda verin — nefes verme, almaktan uzun. Halkayı izleyin; on iki nefes sürer.',
+    res_breath_start: 'Başla',
+    res_breath_stop: 'Durdur',
+    res_breath_in: 'Nefes alın',
+    res_breath_out: 'Nefes verin',
+    res_breath_left: '{n} nefes kaldı',
+    res_breath_done: 'Bitti. Omuzlarınızın ve çenenizin şimdi nasıl olduğuna bakın.',
+    res_breath_src: 'Neden bu tempo:',
+
+    home_map_title: 'Sağlık haritanız',
+    home_map_desc: 'Tamamladığınız her değerlendirmenin karesi kendi renginde dolar. Yalnızca bu tarayıcıda saklanır.',
+    home_map_todo: 'Henüz yok',
+    home_map_count: '9 değerlendirmenin {n} tanesi tamam',
+    hero_orbit_label: 'Doğrudan bir değerlendirmeye geçin'
   }
 };
 
@@ -577,6 +651,7 @@ export const RUNTIME_KEYS = {
     'quiz_next', 'quiz_prev', 'quiz_finish', 'quiz_question', 'quiz_answered',
     'quiz_left_min', 'quiz_left_short', 'quiz_error_title', 'quiz_error_desc',
     'quiz_error_btn', 'quiz_announce', 'quiz_saved',
+    'quiz_section_done', 'quiz_section_next', 'quiz_mode_quick', 'quiz_mode_full',
     'scale_freq_low', 'scale_freq_high', 'scale_amount_low', 'scale_amount_high',
     'scale_quality_low', 'scale_quality_high', 'scale_agree_low', 'scale_agree_high',
     'scale_regular_low', 'scale_regular_high', 'scale_long_low', 'scale_long_high',
@@ -597,6 +672,18 @@ export const RUNTIME_KEYS = {
     'res_shared_note', 'res_shared_cta', 'res_again', 'res_of100',
     'res_plan_title', 'res_plan_desc', 'res_plan_empty',
     'res_flags_title', 'res_flags_desc',
-    'res_basis_title', 'res_basis_desc', 'res_refs_title', 'res_refs_desc'
-  ]
+    'res_basis_title', 'res_basis_desc', 'res_refs_title', 'res_refs_desc',
+    'res_score_title', 'res_reverse_note', 'res_radar_title', 'res_radar_now', 'res_radar_prev',
+    'res_track_pick', 'res_track_picked', 'res_track_day', 'res_track_count',
+    'res_breath_start', 'res_breath_stop', 'res_breath_in', 'res_breath_out',
+    'res_breath_left', 'res_breath_done',
+    'scale_freq_low', 'scale_freq_high', 'scale_amount_low', 'scale_amount_high',
+    'scale_quality_low', 'scale_quality_high', 'scale_agree_low', 'scale_agree_high',
+    'scale_regular_low', 'scale_regular_high', 'scale_long_low', 'scale_long_high',
+    'scale_easy_low', 'scale_easy_high',
+    'scale_comfort_low', 'scale_comfort_high',
+    'scale_lowhigh_low', 'scale_lowhigh_high',
+    'scale_speed_low', 'scale_speed_high'
+  ],
+  home: ['home_map_count', 'home_map_todo']
 };

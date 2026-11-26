@@ -22,10 +22,10 @@
 /* ---------- İLERLEME ---------- */
 .progress { margin-bottom: var(--sp-7); }
 .progress__meta {
-  display: flex; justify-content: space-between; align-items: baseline;
+  display: flex; justify-content: space-between; align-items: center;
   gap: var(--sp-3); margin-bottom: var(--sp-3); flex-wrap: wrap;
 }
-.progress__count { font-weight: 800; color: var(--fg); font-size: var(--step--1); }
+.progress__count { font-weight: 800; color: var(--fg); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
 .progress__right { display: flex; gap: var(--sp-4); align-items: baseline; }
 .progress__left-time, .progress__mode {
   font-size: var(--step--2); color: var(--fg-subtle); font-weight: 600;
@@ -44,8 +44,30 @@
 }
 .progress__fill {
   position: absolute; inset-block: 0; left: 0; width: 0;
-  background: var(--accent-gradient); border-radius: var(--r-pill);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--tone, var(--brand)) 55%, var(--bg-elev)),
+    var(--tone, var(--brand)));
+  border-radius: var(--r-pill);
   transition: width var(--dur-3) var(--ease-out);
+}
+/* İmza: dolu kısmın ucunda küçük bir nabız. */
+.progress__fill::after {
+  content: ''; position: absolute; right: 3px; top: 0; bottom: 0; width: 22px;
+  background: var(--bg-elev); opacity: .9;
+  -webkit-mask: var(--pulse-mask) center / 100% 100% no-repeat;
+  mask: var(--pulse-mask) center / 100% 100% no-repeat;
+}
+.progress__fill[style*='width: 0%']::after, .progress__fill:not([style])::after { opacity: 0; }
+
+/* Canlı şekil: cevaplar geldikçe beliren beş köşeli mini harita.
+   Puan söylemez; yalnızca "bir şey oluşuyor" hissi verir. */
+.progress__left { display: inline-flex; align-items: center; gap: var(--sp-3); }
+.shape { width: 40px; height: 40px; flex-shrink: 0; overflow: visible; }
+.shape__grid { fill: none; stroke: var(--border); stroke-width: 1.2; }
+.shape__axis { stroke: var(--border); stroke-width: 1; }
+.shape__poly {
+  fill: color-mix(in srgb, var(--tone, var(--brand)) 22%, transparent);
+  stroke: var(--tone, var(--brand)); stroke-width: 2; stroke-linejoin: round;
 }
 
 /* ---------- DEVAM ET ŞERİDİ ---------- */
@@ -71,7 +93,8 @@
 .qcard__index {
   display: block; font-size: var(--step--2); font-weight: 800;
   letter-spacing: .12em; text-transform: uppercase;
-  color: var(--brand); margin-bottom: var(--sp-4);
+  color: var(--tone, var(--brand)); margin-bottom: var(--sp-4);
+  font-variant-numeric: tabular-nums;
 }
 .qcard h2 {
   font-size: var(--step-2); line-height: var(--lh-snug);
@@ -85,52 +108,44 @@
 @keyframes qIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
 @keyframes qInBack { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
 
-/* ---------- 1–10 ÖLÇEĞİ ---------- */
-.scale-legend {
-  display: flex; justify-content: space-between; gap: var(--sp-4);
-  font-size: var(--step--2); font-weight: 700; color: var(--fg-subtle);
-  margin-bottom: var(--sp-3); text-align: left;
-}
-.scale-legend span:last-child { text-align: right; }
-
-.scale {
-  display: grid; grid-template-columns: repeat(10, 1fr);
-  gap: var(--sp-2);
-}
+/* ---------- 1–10 ÖLÇEĞİ ----------
+   Görünüm core.css'teki ortak bileşenden gelir; burada yalnızca
+   etkileşim (üzerine gelme, basma, seçim dalgası) var. */
 .scale-btn {
-  position: relative;
-  display: flex; align-items: center; justify-content: center;
-  aspect-ratio: 1 / 1.35; min-height: 46px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--r-md);
-  /* sakin → yoğun: değer arttıkça zemin koyulaşır (iyi/kötü değil, miktar) */
-  background: color-mix(in srgb, var(--brand) calc(var(--i) * 4%), var(--bg-elev));
-  color: var(--fg-muted);
-  font-family: inherit; font-size: var(--step--1); font-weight: 800;
   cursor: pointer;
   transition: transform var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease),
-              box-shadow var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+              box-shadow var(--dur-1) var(--ease), color var(--dur-1) var(--ease),
+              background var(--dur-1) var(--ease);
 }
 @media (hover: hover) {
   .scale-btn:hover {
-    border-color: var(--brand); color: var(--brand);
+    border-color: var(--c); color: var(--fg);
     transform: translateY(-3px); box-shadow: var(--shadow-1);
   }
 }
-.scale-btn:active { transform: scale(.95); }
-.scale-btn[aria-checked='true'] {
-  background: var(--brand); border-color: var(--brand); color: var(--brand-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 24%, transparent);
-  animation: popIn var(--dur-1) var(--ease-out);
-}
+.scale-btn:active { transform: scale(.94); }
+.scale-btn[aria-checked='true'] { animation: popIn var(--dur-1) var(--ease-out); }
+/* geniş dokunma alanı */
 .scale-btn[aria-checked='true']::after {
   content: ''; position: absolute; inset: -6px; border-radius: inherit;
 }
+/* seçim dalgası: düğmeden dışarı doğru bir kez yayılır */
+@media (prefers-reduced-motion: no-preference) {
+  .scale-btn[aria-checked='true']::before {
+    content: ''; position: absolute; inset: -2px; border-radius: inherit;
+    border: 2px solid var(--c); pointer-events: none;
+    animation: ripple .55s var(--ease-out) forwards;
+  }
+}
+@keyframes ripple { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
 
 .scale-hint {
-  margin-top: var(--sp-4); font-size: var(--step--2);
+  margin-top: var(--sp-5); font-size: var(--step--2);
   color: var(--fg-subtle); text-align: center;
+  animation: fadeUp var(--dur-3) var(--ease-out);
 }
+/* Dokunmatik cihazda klavye ipucunun anlamı yok. */
+@media (hover: none), (pointer: coarse) { .scale-hint { display: none !important; } }
 .scale-hint kbd {
   display: inline-block; padding: 1px 6px; margin: 0 2px;
   border: 1px solid var(--border-strong); border-bottom-width: 2px;
@@ -138,14 +153,46 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em;
 }
 
+/* ---------- BÖLÜM ARASI ----------
+   Beş alanın birinden diğerine geçerken bir saniyelik nefes. */
+.qbreak {
+  min-height: 236px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--sp-3);
+  animation: popIn var(--dur-2) var(--ease-out);
+}
+.qbreak__check {
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: color-mix(in srgb, var(--tone, var(--brand)) 16%, transparent);
+  color: var(--tone, var(--brand));
+}
+.qbreak__check .icon { width: 26px; height: 26px; stroke-width: 2.6; }
+.qbreak__done { font-size: var(--step-2); font-weight: 800; color: var(--fg); letter-spacing: -.02em; }
+.qbreak__next { color: var(--fg-muted); font-weight: 600; }
+.qbreak__dots { display: flex; gap: 6px; margin-top: var(--sp-2); }
+.qbreak__dots i {
+  width: 26px; height: 6px; border-radius: var(--r-pill);
+  background: var(--border);
+}
+.qbreak__dots i.is-on { background: var(--tone, var(--brand)); }
+
 /* ---------- ALT KONTROLLER ---------- */
 .qfoot {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--sp-3); margin-top: var(--sp-7);
 }
 .qfoot .btn { min-width: 132px; }
-.next-btn:disabled, .prev-btn:disabled { opacity: .45; cursor: not-allowed; }
-.next-btn:disabled:hover { transform: none; box-shadow: var(--shadow-brand); }
+.prev-btn:disabled { opacity: .45; cursor: not-allowed; }
+/* "Sonraki" yalnızca işe yaradığında görünür: cevap seçilmiş ve otomatik
+   ilerleme devreye girmemişken. Yer tutmaya devam eder, düzen oynamaz. */
+.next-btn {
+  background: linear-gradient(135deg, var(--tone, var(--brand)), color-mix(in srgb, var(--tone, var(--brand)) 70%, #000));
+  box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--tone, var(--brand)) 70%, transparent);
+}
+:root[data-theme='dark'] .next-btn { background: var(--tone, var(--brand)); }
+.next-btn.is-hidden { visibility: hidden; opacity: 0; transform: translateY(6px); }
+.next-btn { transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease-out), visibility 0s; }
 
 .auto-toggle {
   display: inline-flex; align-items: center; gap: var(--sp-2);
@@ -165,10 +212,6 @@
   .qcard { padding: var(--sp-6) var(--sp-4); border-radius: var(--r-xl); }
   .qcard h2 { font-size: var(--step-1); margin-bottom: var(--sp-5); }
 
-  /* 10 sütun telefonda çok dar — iki sıra beşli */
-  .scale { grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
-  .scale-btn { aspect-ratio: 1; min-height: 52px; font-size: var(--step-0); }
-
   .qfoot {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 900;
     margin: 0; padding: var(--sp-3) var(--sp-4);
@@ -180,6 +223,7 @@
   .qfoot .btn { flex: 1; min-width: 0; padding-inline: var(--sp-4); }
   .auto-toggle { display: none; }
   .scale-hint { display: none; }
+  .qbreak { min-height: 200px; }
 }
 
 @media (max-width: 380px) {

@@ -52,7 +52,61 @@
 
 /* ---------- HERO ÇİZİMİ ---------- */
 .hero-visual { display: flex; justify-content: center; }
-.hero-art { width: min(100%, 380px); height: auto; overflow: visible; }
+.hero-art { width: 100%; height: auto; overflow: visible; display: block; }
+
+/* Yörünge: dokuz test halkanın çevresinde. Konum, kabın genişliğine
+   göre (cqw) hesaplanır; her boyutta düğümler aynı çember üzerinde kalır. */
+.orbit {
+  position: relative; width: min(100%, 400px);
+  container-type: inline-size;
+}
+.orbit__list { list-style: none; margin: 0; padding: 0; }
+.orbit__list li {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  transform: rotate(var(--a)) translateX(46.5cqw) rotate(calc(var(--a) * -1));
+}
+.orbit__node {
+  position: absolute; left: -22px; top: -22px;
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--bg-elev); color: var(--tone);
+  border: 1.5px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+  box-shadow: var(--shadow-1);
+  text-decoration: none;
+  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1) var(--ease),
+              color var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+.orbit__node .icon { width: 20px; height: 20px; }
+.orbit__node:hover, .orbit__node:focus-visible {
+  background: var(--tone); color: var(--bg-elev);
+  transform: scale(1.14);
+  box-shadow: 0 10px 24px -10px var(--tone);
+  z-index: 2;
+}
+.orbit__tip {
+  position: absolute; top: calc(100% + 8px); left: 50%;
+  transform: translate(-50%, -4px);
+  padding: 5px 10px; border-radius: var(--r-sm);
+  background: var(--bg-inverse); color: var(--fg-inverse);
+  font-size: var(--step--2); font-weight: 700; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-1) var(--ease), transform var(--dur-2) var(--ease-out);
+}
+.orbit__node:hover .orbit__tip, .orbit__node:focus-visible .orbit__tip {
+  opacity: 1; transform: translate(-50%, 0);
+}
+/* Düğümler sırayla belirir — halkanın "dolduğu" hissi. */
+@media (prefers-reduced-motion: no-preference) {
+  .orbit__node { animation: popIn var(--dur-3) var(--ease-out) both; }
+  .orbit__list li:nth-child(2) .orbit__node { animation-delay: 60ms; }
+  .orbit__list li:nth-child(3) .orbit__node { animation-delay: 120ms; }
+  .orbit__list li:nth-child(4) .orbit__node { animation-delay: 180ms; }
+  .orbit__list li:nth-child(5) .orbit__node { animation-delay: 240ms; }
+  .orbit__list li:nth-child(6) .orbit__node { animation-delay: 300ms; }
+  .orbit__list li:nth-child(7) .orbit__node { animation-delay: 360ms; }
+  .orbit__list li:nth-child(8) .orbit__node { animation-delay: 420ms; }
+  .orbit__list li:nth-child(9) .orbit__node { animation-delay: 480ms; }
+}
 
 .hero-art__halo { fill: var(--brand); opacity: .05; }
 .hero-art__track { fill: none; stroke: var(--border); stroke-width: 1.5; }
@@ -116,6 +170,41 @@
 }
 .finder__answer.is-on { display: flex; }
 .finder__answer p { margin: 0; font-weight: 700; color: var(--fg-muted); font-size: var(--step--1); }
+
+/* ---------- SAĞLIK HARİTASI ---------- */
+.health-map__head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-6);
+}
+.health-map__head h2 { font-size: var(--step-2); margin-bottom: var(--sp-2); }
+.health-map__head p { color: var(--fg-muted); font-size: var(--step--1); max-width: 56ch; }
+.health-map__count {
+  font-size: var(--step--1); font-weight: 800; color: var(--brand);
+  padding: 6px 14px; border-radius: var(--r-pill); background: var(--brand-soft);
+}
+.health-map__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+.health-map__tile {
+  position: relative; overflow: hidden;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-lg); border: 1px dashed var(--border-strong);
+  background: transparent; color: var(--fg-subtle);
+  text-decoration: none; font-size: var(--step--1); font-weight: 700;
+  transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-1) var(--ease);
+}
+@media (hover: hover) { .health-map__tile:hover { transform: translateY(-3px); border-color: var(--tone); } }
+.health-map__icon { display: flex; color: var(--fg-subtle); }
+.health-map__icon .icon { width: 20px; height: 20px; }
+.health-map__score { font-size: var(--step--2); font-weight: 700; }
+.health-map__bar { position: absolute; inset: auto 0 0 0; height: 4px; }
+.health-map__bar i { display: block; height: 100%; width: var(--fill, 0); background: var(--tone); }
+.health-map__tile.is-done {
+  border-style: solid; border-color: color-mix(in srgb, var(--tone) 30%, transparent);
+  background: var(--tone-soft); color: var(--fg);
+}
+.health-map__tile.is-done .health-map__icon { color: var(--tone); }
+.health-map__tile.is-done .health-map__score { color: var(--tone); font-size: var(--step-0); font-weight: 800; }
+@media (max-width: 760px) { .health-map__grid { grid-template-columns: 1fr; } }
 
 /* ---------- KATEGORİ GRUPLARI ---------- */
 .group + .group { margin-top: var(--sp-10); }
@@ -207,7 +296,9 @@
   .hero-lede { max-width: none; }
   .hero-actions, .hero-trust { justify-content: center; }
   .hero-visual { order: -1; }
-  .hero-art { width: min(76%, 260px); }
+  .orbit { width: min(72%, 280px); }
+  .orbit__node { width: 38px; height: 38px; left: -19px; top: -19px; }
+  .orbit__node .icon { width: 17px; height: 17px; }
 }
 
 @media (max-width: 620px) {

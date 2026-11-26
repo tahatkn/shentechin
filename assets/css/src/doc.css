@@ -90,6 +90,42 @@
   border-left: 3px solid var(--brand); color: var(--fg); font-size: var(--step-1);
 }
 
+/* ---------- ETKİLEŞİMLİ DİYAGRAM: YATIŞ SAATİ ---------- */
+.hy-control {
+  max-width: 620px; margin: var(--sp-4) auto 0;
+  display: grid; gap: var(--sp-2);
+}
+.hy-control label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: var(--step--1); font-weight: 700; color: var(--fg);
+}
+.hy-control output {
+  font-variant-numeric: tabular-nums; font-weight: 800; color: var(--brand);
+  font-size: var(--step-1);
+}
+.hy-control input { width: 100%; accent-color: var(--brand); cursor: pointer; }
+.hy-note { margin: 0; font-size: var(--step--1); color: var(--fg-subtle); min-height: 1.6em; }
+.figure--hypno.is-shifted .hy-note { color: var(--warn-ink); font-weight: 600; }
+.dg-line--ghost {
+  fill: none; stroke: var(--fg-subtle); stroke-width: 2; stroke-dasharray: 4 5;
+  opacity: 0; transition: opacity var(--dur-2) var(--ease);
+}
+.figure--hypno.is-shifted .dg-line--ghost { opacity: .5; }
+.hy-late { fill: var(--fg-subtle); opacity: .1; }
+
+/* HRV: her atım kendi aralığıyla bir kez parlar — üst şerit metronom,
+   alt şerit düzensiz. */
+@media (prefers-reduced-motion: no-preference) {
+  .figure--hrv .dg-beat {
+    animation: beatGlow 4s var(--ease) infinite;
+    animation-delay: var(--d, 0s);
+  }
+}
+@keyframes beatGlow {
+  0%, 12%, 100% { opacity: .35; stroke-width: 3; }
+  4% { opacity: 1; stroke-width: 4.2; }
+}
+
 /* ---------- MAKALE SONU ---------- */
 .doc-cta {
   max-width: var(--measure); margin: var(--sp-9) 0 0;
@@ -133,35 +169,32 @@
 .doc-section h2 { font-size: var(--step-2); margin-bottom: var(--sp-5); }
 .doc-section > p { color: var(--fg-muted); line-height: var(--lh-loose); }
 
-.measure-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
-.measure-list li {
-  display: flex; gap: var(--sp-4); align-items: flex-start;
-  padding: var(--sp-4) var(--sp-5);
-  background: var(--bg-elev); border: 1px solid var(--border-soft);
-  border-radius: var(--r-md); color: var(--fg-muted);
-  font-size: var(--step--1); line-height: var(--lh-normal);
+/* Beş ölçüm = beş alan. Çerçeveli beş özdeş satır yerine numaralı,
+   başlıklı, iki sütunlu bir liste; numara testin renginde. */
+.measure-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-6) var(--sp-8);
 }
-.measure-list .icon { color: var(--ok); width: 19px; height: 19px; margin-top: 3px; flex-shrink: 0; }
+.measure-list li { display: flex; gap: var(--sp-4); align-items: flex-start; }
+.measure-list li:first-child { grid-column: 1 / -1; }
+.measure-list__n {
+  flex-shrink: 0; font-size: var(--step-2); font-weight: 800; line-height: 1;
+  color: var(--tone, var(--brand)); letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums; min-width: 2ch;
+}
+.measure-list strong { display: block; color: var(--fg); font-size: var(--step-0); margin-bottom: 2px; }
+.measure-list span:not(.measure-list__n) { color: var(--fg-muted); font-size: var(--step--1); line-height: var(--lh-normal); }
+@media (max-width: 720px) { .measure-list { grid-template-columns: 1fr; gap: var(--sp-5); } }
 
-/* örnek soru maketi */
+/* örnek soru maketi — ölçek core.css'teki ortak bileşen */
 .sample-q {
   padding: var(--sp-6); border-radius: var(--r-xl);
   background: var(--bg-elev); border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-1);
 }
 .sample-q__text { font-size: var(--step-1); font-weight: 700; color: var(--fg); text-align: center; margin-bottom: var(--sp-5); }
-.sample-q__legend {
-  display: flex; justify-content: space-between;
-  font-size: var(--step--2); font-weight: 700; color: var(--fg-subtle); margin-bottom: var(--sp-2);
-}
-.sample-q__scale { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
-.sample-cell {
-  display: flex; align-items: center; justify-content: center;
-  aspect-ratio: 1; border-radius: var(--r-sm);
-  border: 1.5px solid var(--border); color: var(--fg-subtle);
-  font-size: var(--step--2); font-weight: 800;
-}
-.sample-cell.is-on { background: var(--brand); border-color: var(--brand); color: var(--brand-fg); }
+.sample-cell { cursor: default; }
 .sample-note { margin-top: var(--sp-4); font-size: var(--step--2); color: var(--fg-subtle); text-align: center; }
 
 /* SSS */
@@ -289,7 +322,6 @@
 @media (max-width: 620px) {
   .doc-hero { padding-block: var(--sp-7) var(--sp-7); }
   .test-actions .btn { width: 100%; }
-  .sample-q__scale { grid-template-columns: repeat(5, 1fr); }
   .stats-bar { flex-direction: column; align-items: flex-start; margin-top: calc(var(--sp-6) * -1); }
   .prose > p:first-of-type { font-size: var(--step-0); }
 }

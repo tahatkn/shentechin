@@ -24,7 +24,7 @@ import { TESTS } from './content-tests.mjs';
 import { ARTICLES } from './content-articles.mjs';
 import { LEGAL } from './content-legal.mjs';
 import { RESULT_TEXTS } from './content-results.mjs';
-import { minifyCss } from './lib/minify.mjs';
+import { minifyCss, minifyJs } from './lib/minify.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -573,6 +573,14 @@ test('üretim: assets altındaki soru bankaları kaynakla birebir aynı', () => 
   }
 });
 
+test('üretim: yayınlanan betikler kaynağın küçültülmüş hâliyle birebir aynı', () => {
+  for (const name of ['app', 'quiz', 'result', 'report', 'home', 'diagram']) {
+    const expected = minifyJs(read(`assets/js/src/${name}.js`)) + '\n';
+    assert.equal(read(`assets/js/${name}.js`), expected,
+      `assets/js/${name}.js elle düzenlenmiş ya da eski — node tools/build.mjs çalıştırın`);
+  }
+});
+
 test('rapor metni: üretilen dosya iki dilde de eksiksiz ve çalıştırılabilir', () => {
   for (const id of TEST_IDS) {
     for (const lang of LANGS) {
@@ -634,7 +642,7 @@ test('varsayılan sürüm 25 soruluk tam değerlendirme', () => {
       assert.ok(primary, `${x.id}.${lang}: birincil düğme tam sürüme gitmiyor`);
     }
   }
-  const quiz = read('assets/js/quiz.js');
+  const quiz = read('assets/js/src/quiz.js');
   assert.match(quiz, /params\.get\('mode'\) === 'quick' \? 'quick' : 'full'/,
     'quiz.js varsayılanı hâlâ kısa sürüm');
 });
@@ -751,7 +759,12 @@ const BUDGET = {
      result.js yalnızca sonuç ekranında ve defer ile yükleniyor — kişiye
      özel plan, alan analizi, uyarı kuralları ve kaynak listesi orada
      çizildiği için sınırı daha geniş. */
-  jsGzip: { 'app.js': 4.5 * 1024, 'quiz.js': 6 * 1024, 'result.js': 12 * 1024 },
+  /* report.js (radar, 14 günlük kart, nefes molası) yalnızca sonuç
+     ekranında; home.js ve diagram.js yalnızca kendi sayfalarında iner. */
+  jsGzip: {
+    'app.js': 4.5 * 1024, 'quiz.js': 6 * 1024, 'result.js': 12 * 1024,
+    'report.js': 4 * 1024, 'home.js': 1 * 1024, 'diagram.js': 1 * 1024
+  },
   /* Test başına yüklenen iki dosya: soru bankası ve o testin rapor metni.
      İkisi de yalnızca ilgili test açıldığında iniyor. */
   dataGzip: 4 * 1024,

@@ -428,7 +428,11 @@ const stress = {
     { pmid: '20668659', en: 'Holt-Lunstad J et al. Social relationships and mortality risk: a meta-analytic review. PLoS Med. 2010', tr: 'Holt-Lunstad J ve ark. Sosyal ilişkiler ve ölüm riski: meta-analitik derleme. PLoS Med. 2010' },
     { pmid: '15250815', en: 'Segerstrom SC, Miller GE. Psychological stress and the human immune system: 30 years of inquiry. Psychol Bull. 2004', tr: 'Segerstrom SC, Miller GE. Psikolojik stres ve insan bağışıklık sistemi: 30 yıllık araştırma. Psychol Bull. 2004' },
     { pmid: '16717171', en: 'Spitzer RL et al. A brief measure for assessing generalised anxiety disorder: the GAD-7. Arch Intern Med. 2006', tr: 'Spitzer RL ve ark. Yaygın anksiyete bozukluğunu değerlendiren kısa ölçek: GAD-7. Arch Intern Med. 2006' },
-    { pmid: '11556941', en: 'Kroenke K et al. The PHQ-9: validity of a brief depression severity measure. J Gen Intern Med. 2001', tr: 'Kroenke K ve ark. PHQ-9: kısa bir depresyon şiddeti ölçeğinin geçerliliği. J Gen Intern Med. 2001' }
+    { pmid: '11556941', en: 'Kroenke K et al. The PHQ-9: validity of a brief depression severity measure. J Gen Intern Med. 2001', tr: 'Kroenke K ve ark. PHQ-9: kısa bir depresyon şiddeti ölçeğinin geçerliliği. J Gen Intern Med. 2001' },
+    /* Nefes molası (sonuç ekranı) ve 13. sorunun eylemi bu ikisine dayanır:
+       yavaş, nefes vermesi uzun solunum ve kalp hızı değişkenliği. */
+    { pmid: '30245619', en: 'Zaccaro A et al. How breath-control can change your life: a systematic review on psycho-physiological correlates of slow breathing. Front Hum Neurosci. 2018', tr: 'Zaccaro A ve ark. Nefes kontrolü hayatınızı nasıl değiştirebilir: yavaş solunumun psikofizyolojik karşılıkları üzerine sistematik derleme. Front Hum Neurosci. 2018' },
+    { pmid: '35623448', en: 'Laborde S et al. Effects of voluntary slow breathing on heart rate and heart rate variability: a systematic review and meta-analysis. Neurosci Biobehav Rev. 2022', tr: 'Laborde S ve ark. İstemli yavaş solunumun kalp hızı ve kalp hızı değişkenliğine etkisi: sistematik derleme ve meta-analiz. Neurosci Biobehav Rev. 2022' }
   ],
   domains: {
     load: {

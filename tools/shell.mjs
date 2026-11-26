@@ -59,7 +59,23 @@ const THEME_SCRIPT =
   `document.documentElement.setAttribute('data-theme',t);}catch(e){}` +
   `document.documentElement.classList.add('js-on');})()`;
 
-/* ---------- navigasyon ---------- */
+/* ---------- navigasyon ----------
+   focus: test ekranı. Kullanıcı 25 soru boyunca yalnızca soruyla baş başa
+   kalsın diye menü, dil bağlantısı ve alt bilgi çıkarılır; geriye logo ve
+   tema düğmesi kalır. (Dil bağlantısı ?type= parametresini taşımadığı için
+   test ortasında zaten yanlış teste götürüyordu.) */
+function focusNav(lang) {
+  return `<a class="skip-link" href="#main">${t(lang, 'skip_link')}</a>
+<nav class="navbar navbar--focus">
+<a href="${url('home', lang)}" class="logo">ShenTechin<span class="med-badge">MED</span></a>
+<div class="nav-tools">
+<button class="icon-btn theme-btn" type="button" data-theme-btn aria-pressed="false" aria-label="${esc(t(lang, 'theme_toggle'))}">
+${icon('moon', 'icon-moon')}${icon('sun', 'icon-sun')}
+</button>
+</div>
+</nav>`;
+}
+
 function nav(lang, active, alternate) {
   const cur = (id) => (active === id ? ' aria-current="page"' : '');
   const other = lang === 'tr' ? 'en' : 'tr';
@@ -266,12 +282,10 @@ export function page(opts) {
   /* Gövdeyi önce kur, sonra içinde gerçekten kullanılan ikonları tara.
      Böylece her sayfa 35 sembollük setin tamamını değil yalnızca
      kendi ikonlarını taşır. */
-  const body = [
-    nav(lang, opts.active, alternate),
-    opts.main,
-    footer(lang),
-    langOffer(lang, alternate)
-  ].join('\n');
+  const body = (opts.focus
+    ? [focusNav(lang), opts.main]
+    : [nav(lang, opts.active, alternate), opts.main, footer(lang), langOffer(lang, alternate)]
+  ).join('\n');
 
   const used = [...new Set([...body.matchAll(/href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]))].sort();
 

@@ -117,8 +117,17 @@ export const ILLUSTRATIONS = {
    2. HERO — nefes ritminde dönen "alışkanlık halkaları"
    --------------------------------------------------------------- */
 
-export function heroArt() {
-  return `<svg class="hero-art" viewBox="0 0 320 320" fill="none" aria-hidden="true" focusable="false">
+/* nodes: [{ id, href, name, glyph }] — dokuz test halkanın dışında
+   yörüngede durur; her biri doğrudan o testin sayfasına gider. Hero
+   çizimi böylece süs olmaktan çıkıp görsel bir menüye dönüşür. */
+export function heroArt(nodes = [], label = '') {
+  const step = 360 / (nodes.length || 1);
+  const orbit = nodes.map((n, i) => `<li data-tone="${n.id}" style="--a:${(-90 + i * step).toFixed(1)}deg">
+<a class="orbit__node" href="${n.href}" aria-label="${n.name}">${n.glyph}<span class="orbit__tip" aria-hidden="true">${n.name}</span></a>
+</li>`).join('\n');
+
+  return `<div class="orbit">
+<svg class="hero-art" viewBox="0 0 320 320" fill="none" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="ha1" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="var(--ring-1a)"/><stop offset="1" stop-color="var(--ring-1b)"/>
@@ -139,7 +148,9 @@ export function heroArt() {
   <circle class="hero-art__ring hero-art__ring--3" cx="160" cy="160" r="68"  stroke="url(#ha3)"/>
   <circle class="hero-art__core" cx="160" cy="160" r="30"/>
   <path class="hero-art__pulse" d="M132 160h14l6-13 10 28 9-22 6 7h11"/>
-</svg>`;
+</svg>
+${nodes.length ? `<ul class="orbit__list" aria-label="${label}">\n${orbit}\n</ul>` : ''}
+</div>`;
 }
 
 /* ---------------------------------------------------------------
@@ -268,19 +279,32 @@ function hypnogramDiagram(lang) {
   ];
   const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
 
-  return `<figure class="figure">
+  /* Kaydırıcı (assets/js/diagram.js): kalkış 07:00'de sabit kalır, yatış
+     gecikir. Uyku yapısı yatışla başladığı için eğri sağa kayar ve 07:00
+     çizgisinde kesilir — kaybolan, gecenin REM ağırlıklı sonudur. Bu,
+     makale metnindeki iddianın aynısıdır; yeni bir sayısal iddia
+     eklemez. JavaScript yoksa diyagram eskisi gibi durağan kalır. */
+  return `<figure class="figure figure--hypno" data-hypno>
 <svg class="diagram" viewBox="0 0 480 200" role="img" aria-labelledby="hy-t">
   <title id="hy-t">${title}</title>
+  <defs><clipPath id="hy-clip"><rect x="96" y="20" width="370" height="140"/></clipPath></defs>
   <rect x="96" y="24" width="180" height="130" class="dg-zone dg-zone--deep"/>
   <rect x="276" y="24" width="190" height="130" class="dg-zone dg-zone--rem"/>
   <text class="dg-zone-label" x="186" y="18">${A(lang, 'deep-sleep half', 'derin uyku yarısı')}</text>
   <text class="dg-zone-label" x="371" y="18">${A(lang, 'REM-heavy half', 'REM ağırlıklı yarı')}</text>
   ${rows}
-  <path class="dg-line dg-line--1" d="${d}"/>
+  <path class="dg-line dg-line--ghost" d="${d}"/>
+  <rect class="hy-late" x="96" y="24" width="0" height="130"/>
+  <g clip-path="url(#hy-clip)"><g class="hy-shift"><path class="dg-line dg-line--1" d="${d}"/></g></g>
   <text class="dg-tick" x="96" y="176">23:00</text>
   <text class="dg-tick" x="270" y="176">03:00</text>
   <text class="dg-tick" x="466" y="176" text-anchor="end">07:00</text>
 </svg>
+<div class="hy-control" hidden>
+  <label for="hy-range">${A(lang, 'Bedtime', 'Yatış saati')} <output data-hy-out>23:00</output></label>
+  <input id="hy-range" type="range" min="0" max="120" step="15" value="0">
+  <p class="hy-note" data-hy-note data-idle="${A(lang, 'Wake-up stays at 07:00. Drag to go to bed later.', 'Kalkış 07:00’de sabit. Daha geç yatmak için kaydırın.')}" data-cut="${A(lang, 'The night now ends before its last REM periods — those are what is lost.', 'Gece artık son REM dönemlerinden önce bitiyor — kaybolan onlar.')}">${A(lang, 'Wake-up stays at 07:00. Drag to go to bed later.', 'Kalkış 07:00’de sabit. Daha geç yatmak için kaydırın.')}</p>
+</div>
 <figcaption>${A(lang,
   'Cutting the night short does not remove a slice of everything — it removes REM first.',
   'Geceyi kısa kesmek her şeyden eşit bir dilim almaz — önce REM’i alır.')}</figcaption>
@@ -293,14 +317,17 @@ function hrvDiagram(lang) {
     'Two heartbeat strips with the same average rate: the metronome-like one has low variability, the uneven one has high variability.',
     'Ortalama hızı aynı olan iki kalp atımı şeridi: metronom gibi olanın değişkenliği düşük, düzensiz olanınki yüksektir.');
 
-  const beat = (x, y) =>
-    `<path class="dg-line dg-line--1" d="M${x} ${y}l4-8 5 20 5-16 4 4"/>`;
-  const even = [110, 160, 210, 260, 310, 360, 410].map((x) => beat(x, 56)).join('');
-  const uneven = [110, 148, 206, 246, 316, 358, 424].map((x) => beat(x, 136)).join('');
+  /* Her atım, konumuyla orantılı bir gecikmeyle bir kez parlar: üst şerit
+     metronom gibi, alt şerit düzensiz atar. Süre, şeritteki aralıkların
+     görsel karşılığıdır; gerçek bir milisaniye iddiası değildir. */
+  const beat = (x, y, x0) =>
+    `<path class="dg-line dg-line--1 dg-beat" style="--d:${((x - x0) / 100).toFixed(2)}s" d="M${x} ${y}l4-8 5 20 5-16 4 4"/>`;
+  const even = [110, 160, 210, 260, 310, 360, 410].map((x) => beat(x, 56, 110)).join('');
+  const uneven = [110, 148, 206, 246, 316, 358, 424].map((x) => beat(x, 136, 110)).join('');
   const gapMarks = (ys, xs) => xs.slice(0, -1).map((x, i) =>
     `<line class="dg-gap-line" x1="${x + 9}" y1="${ys}" x2="${xs[i + 1] + 9}" y2="${ys}"/>`).join('');
 
-  return `<figure class="figure">
+  return `<figure class="figure figure--hrv">
 <svg class="diagram" viewBox="0 0 480 190" role="img" aria-labelledby="hv-t">
   <title id="hv-t">${title}</title>
   <text class="dg-axis-label" x="12" y="40">${A(lang, 'Low HRV', 'Düşük HRV')}</text>
@@ -332,15 +359,17 @@ export const DIAGRAMS = {
    5. TEST SAYFASI — örnek soru maketi
    --------------------------------------------------------------- */
 
+/* Test ekranındaki ölçekle AYNI bileşen (core.css → .scale / .scale-btn):
+   kullanıcı burada gördüğünü testte de görür. */
 export function sampleScale(question, lowLabel, highLabel, marked = 7) {
   const cells = Array.from({ length: 10 }, (_, i) => {
     const v = i + 1;
-    return `<span class="sample-cell${v === marked ? ' is-on' : ''}" aria-hidden="true">${v}</span>`;
+    return `<span class="scale-btn sample-cell${v === marked ? ' is-on' : ''}" style="--i:${v}" aria-hidden="true">${v}</span>`;
   }).join('');
   return `<div class="sample-q">
   <p class="sample-q__text">${question}</p>
-  <div class="sample-q__legend"><span>${lowLabel}</span><span>${highLabel}</span></div>
-  <div class="sample-q__scale">${cells}</div>
+  <div class="scale-legend"><span>${lowLabel}</span><span>${highLabel}</span></div>
+  <div class="scale">${cells}</div>
 </div>`;
 }
 

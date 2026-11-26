@@ -163,6 +163,31 @@ curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&r
 - "Görsel olarak kaydet" kartı `<canvas>` ile tarayıcıda çizilir.
 - Geçmiş `localStorage`'da, test başına en fazla 12 kayıt tutulur.
 
+## Sayfaya özel küçük betikler
+
+Kaynaklar `assets/js/src/` altındadır; `build.mjs` bunların yorumsuz,
+girintisiz kopyasını `assets/js/` içine yazar (yaklaşık %30 daha küçük,
+gzip sonrası). **Düzenlemeyi `src/` içinde yapın** — `check.mjs` yayınlanan
+kopyanın kaynakla eşleşmediğini hata olarak bildirir.
+
+`app.js` her sayfada yüklenir. Diğerleri yalnızca kendi sayfasında iner;
+`check.mjs` her birinin gzip bütçesini ayrı denetler.
+
+| Dosya | Sayfa | Ne yapar |
+|---|---|---|
+| `quiz.js` | test ekranı | soru akışı, bölüm arası ekranı, canlı şekil, geçmişe cevap dizisi (`r`) |
+| `result.js` | sonuç | puan, plan, kırılım, paylaşım kartı (cevaplardan çizilen desenle) |
+| `report.js` | sonuç | alan radarı, önceki denemeyle karşılaştırma, 14 günlük kart, nefes molası (yalnızca stres) |
+| `home.js` | ana sayfa | sağlık haritası — tamamlanan testler `stq:history:*` kaydından |
+| `diagram.js` | uyku evreleri makalesi | yatış saati kaydırıcısı |
+
+`result.js` raporu çizdikten sonra veriyi `window.ST_RESULT`'a yazar ve
+`st:result` olayını atar; `report.js` ikisini de dinler (yükleme sırası
+garanti olmadığı için).
+
+Test ekranı **odak modunda** üretilir (`page({ focus: true })`): menü, dil
+bağlantısı ve alt bilgi yoktur.
+
 ## İkonlar (arama sonucundaki site ikonu)
 
 Google, arama sonucunda ikon gösterebilmek için `/favicon.ico` adresinde

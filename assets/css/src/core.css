@@ -116,7 +116,14 @@
 
   --nav-h: 68px;
   --wrap: 1180px;
-  --measure: 68ch;
+  --measure: 66ch;
+
+  /* yüzey kenarı: açık temada yok, koyu temada ince bir üst parıltı */
+  --edge: 0 0 #0000;
+
+  /* İMZA: logodaki EKG çizgisi. Maske olarak kullanılır, böylece rengi
+     her yerde CSS'ten gelir (gradyan, ton, beyaz). */
+  --pulse-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 16'%3E%3Cpath d='M0 8h62l6-6 7 13 7-14 6 9 4-2h68' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 /* ---------- 3. KOYU TEMA ---------- */
@@ -134,9 +141,13 @@
   --brand-gradient: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
 
-  --bg: #0b1220;
-  --bg-elev: #131c2e;
-  --bg-sunken: #0f1828;
+  /* Üç katman: zemin < kart < kartın içindeki gömülü kutu değil,
+     kartın ÜSTÜNDEKİ yükseltilmiş kutu. Gömülü kutular (cevaplar,
+     plan maddeleri) kartın biraz altında kalır ve kenarıyla ayrışır. */
+  --bg: #0a101c;
+  --bg-elev: #111a2b;
+  --bg-sunken: #0d1524;
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .055);
   --bg-inverse: #e2e8f0;
   --fg-inverse: #16233b;
 
@@ -149,9 +160,10 @@
   --border-soft: #1a2438;
   --border-strong: #35455f;
 
-  --ok: #4ade80;      --ok-soft: #10281a;   --ok-ink: #bbf7d0;
-  --warn: #fbbf24;    --warn-soft: #2a2010; --warn-ink: #fde68a;
-  --danger: #f87171;  --danger-soft: #2c1516; --danger-ink: #fecaca;
+  /* Koyu temada doygun sarı/kırmızı göz yoruyor: bir ton yumuşatıldı. */
+  --ok: #5ad48a;      --ok-soft: #0f2419;   --ok-ink: #bbf7d0;
+  --warn: #f2c25c;    --warn-soft: #221a0d; --warn-ink: #f6dfa4;
+  --danger: #f08a8a;  --danger-soft: #271416; --danger-ink: #f9cccc;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
   --shadow-2: 0 12px 30px -14px rgba(0, 0, 0, .7);
@@ -214,9 +226,15 @@ h1, h2, h3, h4 {
   font-weight: 800;
   letter-spacing: -.015em;
 }
-h1 { font-size: var(--step-4); line-height: var(--lh-tight); letter-spacing: -.03em; }
-h2 { font-size: var(--step-3); letter-spacing: -.02em; }
-h3 { font-size: var(--step-1); }
+/* Ağırlık hiyerarşisi: büyük başlıklar 800 ve sıkı, küçük başlıklar 700.
+   Her şey 800 olunca hiçbir şey öne çıkmıyordu. */
+h1 { font-size: var(--step-4); line-height: var(--lh-tight); letter-spacing: -.035em; }
+h2 { font-size: var(--step-3); letter-spacing: -.025em; }
+h3 { font-size: var(--step-1); font-weight: 700; letter-spacing: -.01em; }
+h4 { font-weight: 700; }
+
+/* Sayılar her yerde eş genişlikte: sayaçlar ve puanlar titremez. */
+.tnum { font-variant-numeric: tabular-nums; }
 p { margin: 0; text-wrap: pretty; }
 
 a { color: var(--brand); }
@@ -226,6 +244,19 @@ img, svg, video { max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 ::selection { background: var(--brand); color: var(--brand-fg); }
+
+/* Koyu tema: zemine üstten çok hafif bir ışık ve kartlara ince bir üst
+   kenar. "Siyah ekran" yerine derinliği olan bir gece. */
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(1100px 520px at 50% -220px, rgba(59, 130, 246, .10), transparent 70%) no-repeat,
+    var(--bg);
+}
+:root[data-theme='dark'] :is(.card, .panel, .qcard, .tcard, .finder, .post, .feature,
+  .sample-q, .toc, .method-card, .next-article, .result-empty, .health-map__tile) {
+  border-color: var(--border-soft);
+  box-shadow: var(--edge), var(--shadow-2);
+}
 
 /* ---------- 6. ERİŞİLEBİLİRLİK ---------- */
 :focus-visible {
@@ -298,6 +329,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: color-mix(in srgb, var(--bg) 96%, transparent);
 }
 @supports not (backdrop-filter: blur(1px)) { .navbar { background: var(--bg); } }
+
+/* İMZA HAREKETİ: her sayfa açılışında navigasyonun alt kenarından tek bir
+   nabız geçer. Sayfa geçişi "yeni bir ölçüm başladı" gibi hissettirir. */
+@media (prefers-reduced-motion: no-preference) {
+  .navbar::after {
+    content: ''; position: absolute; left: 0; bottom: -8px;
+    width: 160px; height: 16px; pointer-events: none;
+    background: var(--accent-gradient);
+    -webkit-mask: var(--pulse-mask) center / 100% 100% no-repeat;
+    mask: var(--pulse-mask) center / 100% 100% no-repeat;
+    animation: pulseSweep 1.7s var(--ease-out) .1s both;
+  }
+}
+@keyframes pulseSweep {
+  0%   { transform: translateX(-160px); opacity: 0; }
+  12%  { opacity: 1; }
+  80%  { opacity: .9; }
+  100% { transform: translateX(100vw); opacity: 0; }
+}
+
+/* Odak modu (test ekranı): yalnızca logo ve tema düğmesi. */
+.navbar--focus .nav-tools { margin-left: auto; }
 
 .logo {
   display: inline-flex; align-items: center; gap: var(--sp-2);
@@ -466,8 +519,45 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
 }
 
+/* ---------- 11b. 1–10 ÖLÇEĞİ (test ekranı + tanıtım sayfasındaki örnek) ----------
+   Tek bileşen: kullanıcı tanıtım sayfasında gördüğünü testte de görür.
+   Renk testin tonundan gelir; değer arttıkça zemin koyulaşır (iyi/kötü
+   değil, miktar). */
+.scale-legend {
+  display: flex; justify-content: space-between; gap: var(--sp-4);
+  font-size: var(--step--2); font-weight: 700; color: var(--fg-subtle);
+  margin-bottom: var(--sp-3); text-align: left;
+}
+.scale-legend span:last-child { text-align: right; }
+.scale { display: grid; grid-template-columns: repeat(10, 1fr); gap: var(--sp-2); }
+.scale-btn {
+  --c: var(--tone, var(--brand));
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1 / 1.35; min-height: 46px;
+  border: 1.5px solid color-mix(in srgb, var(--c) calc(var(--i, 1) * 3%), var(--border));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--c) calc(var(--i, 1) * 4%), var(--bg-elev));
+  color: var(--fg-muted);
+  font-family: inherit; font-size: var(--step--1); font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.scale-btn[aria-checked='true'], .scale-btn.is-on {
+  background: var(--c); border-color: var(--c); color: var(--brand-fg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 24%, transparent);
+}
+@media (max-width: 640px) {
+  /* 10 sütun telefonda çok dar — iki sıra beşli */
+  .scale { grid-template-columns: repeat(5, 1fr); }
+  .scale-btn { aspect-ratio: 1; min-height: 52px; font-size: var(--step-0); }
+}
+
 /* ---------- 12. DİYAGRAMLAR ---------- */
 .figure { margin: var(--sp-8) 0; }
+/* Diyagramlar 480 birimlik viewBox'la çiziliyor; geniş sütunda 1,75 kat
+   büyüyüp etiketleri gövde metninden iri gösteriyordu. Genişliği
+   sınırlayınca etiketler gövde metniyle aynı boya iner. */
+.figure .diagram { max-width: 620px; margin-inline: auto; }
 .figure figcaption {
   margin-top: var(--sp-4); text-align: center;
   color: var(--fg-subtle); font-size: var(--step--1); line-height: var(--lh-normal);
@@ -485,9 +575,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dg-line--1 { stroke: var(--brand); }
 .dg-line--2 { stroke: var(--warn); }
 .dg-line--dash { stroke-dasharray: 7 7; stroke-width: 2.5; }
-.dg-tick { fill: var(--fg-subtle); font-size: 12px; font-weight: 600; }
-.dg-axis-label { fill: var(--fg-muted); font-size: 12px; font-weight: 700; }
-.dg-zone-label { fill: var(--fg-subtle); font-size: 11px; font-weight: 700; text-anchor: middle; letter-spacing: .04em; }
+.dg-tick { fill: var(--fg-subtle); font-size: 11px; font-weight: 600; }
+.dg-axis-label { fill: var(--fg-muted); font-size: 11px; font-weight: 700; }
+.dg-zone-label { fill: var(--fg-subtle); font-size: 10px; font-weight: 700; text-anchor: middle; letter-spacing: .04em; }
+/* Dar ekranda viewBox küçülür; etiketler okunur kalsın diye büyütülür. */
+@media (max-width: 620px) {
+  .dg-tick, .dg-axis-label { font-size: 14px; }
+  .dg-zone-label { font-size: 13px; }
+}
 .dg-zone--deep { fill: var(--brand); opacity: .06; }
 .dg-zone--rem { fill: var(--warn); opacity: .07; }
 .dg-gap-line { stroke: var(--fg-subtle); stroke-width: 1.5; stroke-dasharray: 2 4; }
@@ -557,6 +652,8 @@ footer {
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
 @keyframes spinSlow { to { transform: rotate(360deg); } }
 @keyframes drawIn { from { stroke-dashoffset: var(--dash, 400); } to { stroke-dashoffset: 0; } }
+/* Tek bir kalp atımı: hızlı genişle, hafifçe geri tep, dur. */
+@keyframes beat { 0%, 100% { transform: scale(1); } 28% { transform: scale(1.06); } 52% { transform: scale(.985); } 74% { transform: scale(1.02); } }
 
 /* Görünür alana girince beliren bölümler. JS sınıfı ekler; JS yoksa
    içerik zaten görünür kalır (aşağıdaki .js-on koşulu sayesinde). */
