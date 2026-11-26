@@ -234,6 +234,85 @@ cycle();
 });
 panel.hidden = false;
 }
+function pattern(data, now, pairs) {
+var host = $('pattern');
+if (!host) return;
+var names = data.groupNames[lang()] || data.groupNames.en;
+var keys = Object.keys(now);
+if (keys.length < 2) return;
+keys.sort(function (a, b) { return now[a] - now[b]; });
+var weak = keys[0], strong = keys[keys.length - 1];
+var parts = [];
+if (now[strong] - now[weak] >= 10) {
+parts.push(fmt('res_pattern', { weak: names[weak], w: now[weak], strong: names[strong], s: now[strong] }));
+}
+var freq = {}, top = 0;
+pairs.forEach(function (p) { freq[p[1]] = (freq[p[1]] || 0) + 1; top = Math.max(top, freq[p[1]]); });
+if (top / pairs.length >= 0.8) parts.push(T.res_quality_flat || '');
+if (!parts.length) return;
+host.textContent = parts.join(' ');
+host.hidden = false;
+}
+var PROFILE_NOTES = {
+sleep: ['chrono', 'smoke'], diet: ['bmi', 'whtr'], fitness: ['bmi', 'whtr', 'age', 'smoke'],
+heart: ['bmi', 'whtr', 'smoke'], stress: ['chrono'], focus: ['chrono'], tech: ['chrono'],
+immunity: ['smoke'], skin: ['smoke']
+};
+function profileNotes(result) {
+var panel = $('profile-panel'), list = $('profile-notes');
+var p = store('stq:profile');
+var want = PROFILE_NOTES[result.type] || [];
+if (!panel || !p || p.skipped && !p.height || !want.length) return;
+var go = function () {
+var B = w.CODE_TEXT && w.CODE_TEXT.body;
+if (!B) return;
+var bmi = p.height && p.weight ? p.weight / Math.pow(p.height / 100, 2) : 0;
+var out = [];
+var num = function (v, n) { var s = v.toFixed(n); return lang() === 'tr' ? s.replace('.', ',') : s; };
+want.forEach(function (k) {
+if (k === 'bmi' && bmi) {
+out.push(B.bmi_title + ' ' + num(bmi, 1) + ' — ' +
+(bmi < 18.5 ? B.bmi_under : bmi < 25 ? B.bmi_ok : bmi < 30 ? B.bmi_over : B.bmi_obese));
+}
+if (k === 'whtr' && p.height && p.waist) {
+var r = p.waist / p.height;
+out.push(B.whtr_title + ' ' + num(r, 2) + ' — ' + (r < 0.5 ? B.whtr_ok : B.whtr_high));
+}
+if (k === 'age' && p.age >= 45) out.push(B.age_strength);
+if (k === 'smoke' && p.smoke === 'now') out.push(B.smoke_now);
+if (k === 'chrono' && p.chrono) out.push(B['chrono_' + p.chrono]);
+});
+if (!out.length) return;
+list.textContent = '';
+out.forEach(function (t) { var li = d.createElement('li'); li.textContent = t; list.appendChild(li); });
+panel.hidden = false;
+};
+withCodeText(go);
+}
+function withCodeText(fn) {
+if (w.CODE_TEXT) { fn(w.CODE_TEXT); return; }
+var s = d.createElement('script');
+s.src = '/assets/js/results/shencode.' + lang() + '.js';
+s.onload = function () { if (w.CODE_TEXT) fn(w.CODE_TEXT); };
+d.head.appendChild(s);
+}
+function codeBridge(result) {
+var box = $('code-cta');
+var r = store('stq:code');
+if (!box || !r || !r.hero || !r.pillars) return;
+withCodeText(function (C) {
+var h = C.heroes.filter(function (x) { return x.id === r.hero; })[0];
+if (!h) return;
+var pillar = (w.PILLAR_OF || {})[result.type];
+$('code-cta-text').textContent = fmt('res_code_has', {
+hero: h.name, n: pillar && r.pillars[pillar] !== undefined ? r.pillars[pillar] : '–'
+});
+var btn = $('code-cta-btn');
+btn.setAttribute('href', w.CODE_URL || '/shencode/result/');
+btn.firstChild.textContent = (T.res_code_open || '') + ' ';
+box.classList.add('is-mine');
+});
+}
 var ran = false;
 function run() {
 var x = w.ST_RESULT;
@@ -241,10 +320,16 @@ if (ran || !x || !x.data) return;
 ran = true;
 var pairs = x.pairs || [];
 if (pairs.length && x.data.groupNames) {
-radar(x.data, domainPct(x.data, pairs), x.shared ? null : previous(x.data, x.result));
+var now = domainPct(x.data, pairs);
+radar(x.data, now, x.shared ? null : previous(x.data, x.result));
+pattern(x.data, now, pairs);
 if (!x.shared) tracker(x.texts, x.result);
 }
 breath(x.result);
+if (!x.shared) {
+profileNotes(x.result);
+codeBridge(x.result);
+}
 }
 d.addEventListener('st:result', run);
 run();

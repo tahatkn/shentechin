@@ -185,6 +185,7 @@
 [data-tone='fitness']  { --tone: #c2410c; --tone-soft: #ffedd5; }
 [data-tone='immunity'] { --tone: #4d7c0f; --tone-soft: #ecfccb; }
 [data-tone='tech']     { --tone: #4338ca; --tone-soft: #e0e7ff; }
+[data-tone='shencode'] { --tone: #6d28d9; --tone-soft: #ede9fe; }
 
 :root[data-theme='dark'] [data-tone='sleep']    { --tone: #7dd3fc; --tone-soft: rgba(56, 189, 248, .12); }
 :root[data-theme='dark'] [data-tone='skin']     { --tone: #f9a8d4; --tone-soft: rgba(244, 114, 182, .12); }
@@ -195,6 +196,7 @@
 :root[data-theme='dark'] [data-tone='fitness']  { --tone: #fdba74; --tone-soft: rgba(251, 146, 60, .12); }
 :root[data-theme='dark'] [data-tone='immunity'] { --tone: #bef264; --tone-soft: rgba(163, 230, 53, .12); }
 :root[data-theme='dark'] [data-tone='tech']     { --tone: #a5b4fc; --tone-soft: rgba(129, 140, 248, .12); }
+:root[data-theme='dark'] [data-tone='shencode'] { --tone: #c4b5fd; --tone-soft: rgba(167, 139, 250, .12); }
 
 /* ---------- 5. SIFIRLAMA ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -459,6 +461,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (hover: hover) { .btn--quiet:hover { color: var(--fg); border-color: var(--border-strong); } }
 
 .btn--sm { padding: var(--sp-3) var(--sp-5); font-size: var(--step--1); }
+.btn--lg { padding: 17px var(--sp-7); font-size: var(--step-0); }
+/* Koyu zeminde ikincil düğme (makale sonu kutusu gibi ters renkli yüzeyler). */
+.btn--glass {
+  background: rgba(255, 255, 255, .08); color: inherit;
+  border-color: rgba(255, 255, 255, .28);
+}
+@media (hover: hover) { .btn--glass:hover { background: rgba(255, 255, 255, .16); } }
+:root[data-theme='dark'] .btn--glass { background: var(--bg-sunken); border-color: var(--border-strong); }
 .btn--block { width: 100%; }
 
 /* ---------- 11. ORTAK BİLEŞENLER ---------- */
@@ -649,11 +659,7 @@ footer {
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
-@keyframes spinSlow { to { transform: rotate(360deg); } }
-@keyframes drawIn { from { stroke-dashoffset: var(--dash, 400); } to { stroke-dashoffset: 0; } }
 /* Tek bir kalp atımı: hızlı genişle, hafifçe geri tep, dur. */
-@keyframes beat { 0%, 100% { transform: scale(1); } 28% { transform: scale(1.06); } 52% { transform: scale(.985); } 74% { transform: scale(1.02); } }
 
 /* Görünür alana girince beliren bölümler. JS sınıfı ekler; JS yoksa
    içerik zaten görünür kalır (aşağıdaki .js-on koşulu sayesinde). */
@@ -771,4 +777,14 @@ footer {
   display: block; margin-top: 2px;
   color: var(--fg-subtle); font-size: 11px; font-weight: 700;
   letter-spacing: .04em;
+}
+
+
+/* ---------- 14. SHENCODE ORTAK PARÇALARI ---------- */
+/* Menüdeki ana test bağlantısı: küçük bir renk noktasıyla öne çıkar. */
+.nav-links a.nav-code { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; color: var(--fg); }
+.nav-code__dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: conic-gradient(#4f46e5, #ea580c, #16a34a, #0891b2, #db2777, #4f46e5);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #6d28d9 14%, transparent);
 }

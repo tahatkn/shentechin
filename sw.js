@@ -2,7 +2,7 @@
    Bu dosya tools/sw.mjs tarafından üretilir; elle düzenlemeyin. */
 'use strict';
 
-var VERSION = '7546-13383-24459-8545-1034-1028-31109-36387';
+var VERSION = '7546-16432-24459-11785-3068-1028-29725-757-31824-55341';
 var CACHE = 'stq-' + VERSION;
 
 /* Kabuk: ilk kurulumda indirilenler. Sayfa HTML'leri buraya girmez,
@@ -13,6 +13,7 @@ var PRECACHE = [
   "/assets/js/app.js",
   "/assets/js/quiz.js",
   "/assets/js/result.js",
+  "/assets/js/code.js",
   "/assets/fonts/pjs-latin.woff2",
   "/assets/fonts/pjs-latin-ext.woff2",
   "/favicon.svg",

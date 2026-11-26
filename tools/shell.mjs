@@ -41,7 +41,8 @@ export function expand(text, lang) {
     .replace(/%terms%/g, url('terms', lang))
     .replace(/%home%/g, url('home', lang))
     .replace(/%insights%/g, url('insights', lang))
-    .replace(/%about%/g, url('about', lang));
+    .replace(/%about%/g, url('about', lang))
+    .replace(/%shencode%/g, url('shencode', lang));
 }
 
 const esc = (s) => String(s)
@@ -85,6 +86,7 @@ function nav(lang, active, alternate) {
 <nav class="navbar">
 <a href="${url('home', lang)}" class="logo">ShenTechin<span class="med-badge">MED</span></a>
 <ul class="nav-links" id="primary-nav">
+<li><a class="nav-code" href="${url('shencode', lang)}"${cur('code')}><span class="nav-code__dot" aria-hidden="true"></span>${t(lang, 'nav_code')}</a></li>
 <li><a href="${url('home', lang)}#tests"${cur('tests')}>${t(lang, 'nav_tests')}</a></li>
 <li><a href="${url('insights', lang)}"${cur('insights')}>${t(lang, 'nav_insights')}</a></li>
 <li><a href="${url('about', lang)}"${cur('about')}>${t(lang, 'nav_about')}</a></li>
@@ -105,8 +107,8 @@ ${icon('menu', 'icon-menu')}${icon('close', 'icon-close')}
 const TEST_IDS = ['sleep', 'skin', 'diet', 'stress', 'heart', 'focus', 'fitness', 'immunity', 'tech'];
 
 function footer(lang) {
-  const tests = TEST_IDS
-    .map((id) => `<li><a href="${url('test', lang, id)}">${t(lang, `test_${id}_name`)}</a></li>`)
+  const tests = [`<li><a href="${url('shencode', lang)}"><strong>${t(lang, 'nav_code')}</strong></a></li>`, ...TEST_IDS
+    .map((id) => `<li><a href="${url('test', lang, id)}">${t(lang, `test_${id}_name`)}</a></li>`)]
     .join('\n');
 
   return `<footer>

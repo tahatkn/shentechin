@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { UI, RUNTIME_KEYS, t } from './i18n.mjs';
-import { LANGS, SITE, url, filePath, TEST_TR_SLUG, ARTICLE_TR_SLUG } from './lib/routes.mjs';
+import { LANGS, SITE, url, filePath, TEST_TR_SLUG, ARTICLE_TR_SLUG, LEGACY, HIDDEN_KINDS } from './lib/routes.mjs';
 import { QUESTIONS, TEST_IDS, dataFile } from './lib/questions.mjs';
 import { BANKS } from './content-questions.mjs';
 import { SCIENCE } from './content-science.mjs';
@@ -33,7 +33,7 @@ const exists = (p) => fs.existsSync(path.join(ROOT, p));
 /* Derlenmiş bütün sayfalar */
 const PAGES = [];
 for (const lang of LANGS) {
-  for (const kind of ['home', 'about', 'insights', 'quiz', 'result', 'notfound']) {
+  for (const kind of ['home', 'shencode', 'codeResult', 'about', 'insights', 'quiz', 'result', 'notfound']) {
     PAGES.push({ kind, lang, file: filePath(kind, lang) });
   }
   for (const l of LEGAL) PAGES.push({ kind: l.slug, lang, file: filePath(l.slug, lang) });
@@ -191,7 +191,9 @@ test('çeviri: EN ve TR anahtar kümeleri birebir aynı', () => {
 
 test('çeviri: boş metin yok ve TR metni EN ile birebir aynı değil', () => {
   const sameAllowed = new Set([
-    'footer_copy', 'res_whatsapp', 'badge_meta', 'blog_author', 'scale_speed_high'
+    'footer_copy', 'res_whatsapp', 'badge_meta', 'blog_author', 'scale_speed_high',
+    /* marka adı ve birimler iki dilde aynı yazılır */
+    'nav_code', 'intake_unit_cm', 'intake_unit_kg'
   ]);
   for (const lang of LANGS) {
     for (const [k, v] of Object.entries(UI[lang])) {
@@ -634,8 +636,10 @@ test('varsayılan sürüm 25 soruluk tam değerlendirme', () => {
   for (const lang of LANGS) {
     const home = read(filePath('home', lang));
     assert.ok(!/mode=quick/.test(home), `${lang} ana sayfa: kart hâlâ kısa sürüme gidiyor`);
-    assert.equal((home.match(/mode=full/g) || []).length, TESTS.length,
+    assert.equal((home.match(/type=(?!shencode)[a-z]+&amp;mode=full/g) || []).length, TESTS.length,
       `${lang} ana sayfa: dokuz kartın hepsi tam sürüme gitmiyor`);
+    assert.ok(/class="btn btn--primary btn--lg" data-code-start/.test(home) && /type=shencode&amp;mode=full" class="btn btn--primary/.test(home),
+      `${lang} ana sayfa: birincil düğme ShenCode'a gitmiyor`);
     for (const x of TESTS) {
       const page = read(filePath('test', lang, x.id));
       const primary = /<a class="btn btn--primary" href="[^"]*mode=full"/.test(page);
@@ -650,14 +654,16 @@ test('varsayılan sürüm 25 soruluk tam değerlendirme', () => {
 test('sitemap: bütün adresler diskte var ve gizli sayfa içermiyor', () => {
   const xml = read('sitemap.xml');
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  /* dil başına: ana sayfa + yazılar + hakkımızda + 9 test + 4 makale + 3 yasal */
-  const expected = LANGS.length * (3 + TESTS.length + ARTICLES.length + LEGAL.length);
+  /* dil başına: ana sayfa + ShenCode + yazılar + hakkımızda + 9 test + 4 makale + 3 yasal */
+  const expected = LANGS.length * (4 + TESTS.length + ARTICLES.length + LEGAL.length);
+  const hidden = LANGS.flatMap((l) => HIDDEN_KINDS.map((k) => SITE + url(k, l)));
   assert.equal(locs.length, expected, `sitemap adres sayısı beklenenden farklı`);
   assert.equal(new Set(locs).size, locs.length, 'sitemap tekrar eden adres içeriyor');
   for (const loc of locs) {
     const rel = resolveHref(loc.replace(SITE, ''));
     assert.ok(exists(rel), `sitemap'te olmayan sayfa: ${loc}`);
-    assert.ok(!/quiz\.html|result\.html|test\.html|sonuc\.html/.test(loc), `sitemap gizli sayfa içeriyor: ${loc}`);
+    assert.ok(!hidden.includes(loc), `sitemap gizli sayfa içeriyor: ${loc}`);
+    assert.ok(!/\.html$/.test(loc), `sitemap'te eski .html adresi: ${loc}`);
   }
 });
 
@@ -753,7 +759,15 @@ test('içerik: örnek soru gerçek soru bankasından geliyor', () => {
    =============================================================== */
 
 const BUDGET = {
-  pageGzip: 16 * 1024,      /* tek sayfa, gzip sonrası (CSS gömülü) */
+  /* tek sayfa, gzip sonrası (CSS gömülü). 2026-11-26: 16 → 17 KB.
+     Ana sayfa kahraman destesini, alt test raporları kişisel bağlam
+     panelini ve ShenCode köprüsünü taşıyor (+0,5–1 KB). */
+  pageGzip: 17 * 1024,
+  /* Bilinçli istisnalar. ShenCode tanıtım sayfası 25 kahraman madalyonunu
+     satır içi SVG olarak taşır (ek istek yok; toplamı tek bir fotoğraftan
+     küçük). Sonuç sayfası result.css'in üstüne kendi raporunu ve profil
+     formunu gömer. Sınırlar yine de sabit: büyürlerse test kırmızı. */
+  pageExceptions: { shencode: 26 * 1024, codeResult: 22 * 1024 },
   cssMin: 40 * 1024,        /* en büyük CSS paketi */
   /* Dosya başına gzip sınırı. app.js her sayfada olduğu için en sıkısı;
      result.js yalnızca sonuç ekranında ve defer ile yükleniyor — kişiye
@@ -762,8 +776,11 @@ const BUDGET = {
   /* report.js (radar, 14 günlük kart, nefes molası) yalnızca sonuç
      ekranında; home.js ve diagram.js yalnızca kendi sayfalarında iner. */
   jsGzip: {
-    'app.js': 4.5 * 1024, 'quiz.js': 6 * 1024, 'result.js': 12 * 1024,
-    'report.js': 4 * 1024, 'home.js': 1 * 1024, 'diagram.js': 1 * 1024
+    'app.js': 4.5 * 1024, 'quiz.js': 6.5 * 1024, 'result.js': 12 * 1024,
+    'report.js': 5.5 * 1024, 'home.js': 1.5 * 1024, 'diagram.js': 1 * 1024,
+    /* ShenCode sonuç ekranı: kahraman, kod, beşgen, kaldıraç, döngüler,
+       plan, beden bağlamı ve paylaşım kartı tek dosyada. */
+    'code.js': 10 * 1024, 'gallery.js': 0.6 * 1024
   },
   /* Test başına yüklenen iki dosya: soru bankası ve o testin rapor metni.
      İkisi de yalnızca ilgili test açıldığında iniyor. */
@@ -778,7 +795,8 @@ test('bütçe: hiçbir sayfa gzip sonrası sınırı aşmıyor', async () => {
   const over = [];
   for (const p of PAGES) {
     const size = gzipSync(fs.readFileSync(path.join(ROOT, p.file)), { level: 9 }).length;
-    if (size > BUDGET.pageGzip) over.push(`${p.file}: ${(size / 1024).toFixed(1)} KB`);
+    const limit = BUDGET.pageExceptions[p.kind] || BUDGET.pageGzip;
+    if (size > limit) over.push(`${p.file}: ${(size / 1024).toFixed(1)} KB`);
   }
   assert.deepEqual(over, [], `sayfa bütçesi aşıldı (sınır ${BUDGET.pageGzip / 1024} KB gzip)`);
 });
@@ -879,11 +897,13 @@ test('stil: her CSS kaynağındaki kurallar pakete eksiksiz giriyor', () => {
 
 test('stil: derlenmiş sayfalar kendi paketlerinin kurallarını taşıyor', () => {
   const need = {
-    'result.html': ['.ring__track', '.ring__value', ".score[data-band='low']", '.theme-row__fill'],
-    'quiz.html': ['.scale-btn', '.qcard', '.progress__fill'],
-    'index.html': ['.tcard', '.hero-art__ring', '.finder-chip'],
-    'about.html': ['.stats-bar', '.method-card', '.band-list'],
-    'insights.html': ['.feature', '.post__art'],
+    'result/index.html': ['.ring__track', '.ring__value', ".score[data-band='low']", '.theme-row__fill', '.panel--code'],
+    'quiz/index.html': ['.scale-btn', '.qcard', '.progress__fill', '.intake-stage', '.ifield'],
+    'index.html': ['.tcard', '.deck-card', '.finder-chip'],
+    'about/index.html': ['.stats-bar', '.method-card', '.band-list'],
+    'insights/index.html': ['.feature', '.post__art'],
+    'shencode/index.html': ['.hcard', '.pcard', '.code-orbit'],
+    'shencode/result/index.html': ['.reveal-card', '.codebar__digit', '.pillar', '.loop', '.ifield'],
     'tests/sleep/index.html': ['.test-hero', '.sample-cell', '.faq-item']
   };
   for (const [file, selectors] of Object.entries(need)) {
@@ -921,4 +941,167 @@ test('stil: kullanılan bütün data-tone değerleri tanımlı', () => {
     for (const m of read(p.file).matchAll(/data-tone="([a-z]+)"/g)) used.add(m[1]);
   }
   for (const tone of used) assert.ok(defined.has(tone), `core.css'te tanımsız ton: ${tone}`);
+});
+
+/* ===============================================================
+   9. SHENCODE (ana test)
+   =============================================================== */
+
+import * as SC from './content-shencode.mjs';
+import { BANK as SC_BANK, analyse as scAnalyse, pickHero as scPick, codeOf as scCode, bankFile as scBankFile } from './lib/shencode.mjs';
+import vm from 'node:vm';
+
+test('shencode: 100 soru, 25 temel; sütun başına 20 + 5, alt boyut başına 5', () => {
+  assert.equal(SC.QUESTIONS.length, 100);
+  assert.equal(SC_BANK.modes.full.length, 25);
+  assert.equal(SC_BANK.modes.deep.length, 100);
+  for (const p of SC.PILLAR_KEYS) {
+    assert.equal(SC.QUESTIONS.filter((q) => q.p === p).length, 20, `${p}: 20 soru olmalı`);
+    assert.equal(SC.QUESTIONS.filter((q) => q.p === p && q.k).length, 5, `${p}: temel sürümde 5 soru olmalı`);
+  }
+  for (const [f, meta] of Object.entries(SC.FACETS)) {
+    const qs = SC.QUESTIONS.filter((q) => q.f === f);
+    assert.equal(qs.length, 5, `${f}: 5 soru olmalı`);
+    assert.ok(qs.every((q) => q.p === meta.p), `${f}: yanlış sütuna bağlı soru`);
+    assert.ok(qs.some((q) => q.k), `${f}: temel sürümde hiç sorusu yok`);
+    assert.ok(SC.FACET_ACTIONS[f] && SC.FACET_ACTIONS[f].en.do && SC.FACET_ACTIONS[f].tr.do, `${f}: eylem eksik`);
+  }
+  SC.QUESTIONS.forEach((q, i) => {
+    assert.ok(q.en && q.tr && q.en !== q.tr, `shencode[${i}]: metin eksik ya da çevrilmemiş`);
+    assert.ok(q.a, `shencode[${i}]: ölçek ucu yok`);
+    if (typeof q.a === 'string') {
+      for (const lang of LANGS) assert.ok(UI[lang][`scale_${q.a}_low`], `shencode[${i}]: bilinmeyen ölçek ${q.a}`);
+    }
+  });
+});
+
+test('shencode: 25 kahramanın hepsine ulaşılabiliyor ve her çift tek', () => {
+  const pairs = SC.HEROES.filter((h) => h.strong);
+  const flats = SC.HEROES.filter((h) => !h.strong);
+  assert.equal(SC.HEROES.length, 25);
+  assert.equal(pairs.length, 20);
+  assert.equal(flats.length, 5);
+  assert.equal(new Set(pairs.map((h) => h.strong + '>' + h.weak)).size, 20, 'aynı sütun çifti iki kahramana verilmiş');
+  assert.equal(new Set(SC.HEROES.map((h) => h.id)).size, 25, 'tekrarlanan kahraman kimliği');
+  for (const h of pairs) {
+    const p = Object.fromEntries(SC.PILLAR_KEYS.map((k) => [k, 60]));
+    p[h.strong] = 90; p[h.weak] = 30;
+    assert.equal(scPick(p), h.id, `${h.id}: kendi profiliyle atanmıyor`);
+  }
+  for (const h of flats) {
+    const v = h.level + 3;
+    const p = Object.fromEntries(SC.PILLAR_KEYS.map((k) => [k, v]));
+    assert.equal(scPick(p), h.id, `${h.id}: düz profilde atanmıyor`);
+  }
+});
+
+test('shencode: kahraman metinleri iki dilde eksiksiz, amblem yalnızca path verisi', () => {
+  for (const h of SC.HEROES) {
+    for (const lang of LANGS) {
+      const c = h[lang];
+      for (const k of ['name', 'tagline', 'desc', 'quest']) assert.ok(c[k] && c[k].length > 2, `${h.id}.${lang}.${k} eksik`);
+      assert.equal(c.powers.length, 3, `${h.id}.${lang}: üç süper güç`);
+      assert.equal(c.watch.length, 2, `${h.id}.${lang}: iki dikkat maddesi`);
+    }
+    assert.notEqual(h.en.name, h.tr.name, `${h.id}: ad çevrilmemiş`);
+    /* Canvas'ta Path2D ile de çiziliyor: yalnızca SVG path komutları. */
+    assert.match(h.emblem, /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/, `${h.id}: amblemde path dışı karakter`);
+  }
+});
+
+test('shencode: tarayıcıdaki atama (code.js) derleyicidekiyle birebir aynı', () => {
+  const src = read('assets/js/code.js');
+  const sandbox = {
+    window: { matchMedia: () => ({ matches: true }), location: { hash: '' } },
+    document: { readyState: 'loading', addEventListener() {}, documentElement: { lang: 'en' } }
+  };
+  vm.runInNewContext(src.replace(/\(window, document\);\s*$/, '(window, document);'), sandbox);
+  const api = sandbox.window.ST_CODE;
+  assert.ok(api && api.analyse, 'code.js test kancası (ST_CODE) yok');
+  const texts = { heroes: SC.HEROES.map((h) => ({ id: h.id, strong: h.strong || null, weak: h.weak || null, level: h.level === undefined ? null : h.level })) };
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const seen = new Set();
+  for (let n = 0; n < 600; n++) {
+    const mode = n % 3 ? 'full' : 'deep';
+    /* farklı profil şekilleri üretmek için sütun başına eğilim */
+    const bias = Object.fromEntries(SC.PILLAR_KEYS.map((k) => [k, rnd()]));
+    const pairs = SC_BANK.modes[mode].map((qi) => {
+      const lean = bias[SC_BANK.groups[qi]];
+      let v = Math.max(1, Math.min(10, Math.round(1 + lean * 9 + (rnd() - 0.5) * 4)));
+      if (SC_BANK.reverse.includes(qi)) v = 11 - v;
+      return [qi, v];
+    });
+    const a = scAnalyse(pairs);
+    const b = api.analyse(SC_BANK, texts, pairs);
+    assert.deepEqual(JSON.parse(JSON.stringify(b.pillars)), a.pillars, `#${n}: sütun puanları ayrıştı`);
+    assert.equal(b.total, a.total, `#${n}: genel puan ayrıştı`);
+    assert.equal(b.hero.id, a.hero, `#${n}: kahraman ayrıştı`);
+    assert.equal(api.codeOf(b.pillars), scCode(a.pillars), `#${n}: kod ayrıştı`);
+    seen.add(a.hero);
+  }
+  assert.ok(seen.size >= 15, `rastgele profiller yalnızca ${seen.size} kahramana dağıldı`);
+});
+
+test('shencode: uyarı kuralları var olan sorulara bağlı ve tetiklenebilir', () => {
+  for (const f of SC.FLAGS) {
+    assert.ok(f.en && f.tr, 'uyarı metni eksik');
+    for (const qi of f.q) assert.ok(qi >= 0 && qi < 100, `geçersiz soru indeksi ${qi}`);
+    assert.ok(f.need <= f.q.length && f.at >= 1 && f.at <= 10);
+  }
+  for (const l of SC.LOOPS) {
+    for (const k of Object.keys(l.when)) {
+      assert.ok(SC.PILLAR_KEYS.includes(k) || SC.FACETS[k], `${l.id}: bilinmeyen koşul ${k}`);
+    }
+    for (const id of l.refs) assert.ok(SC.REFS.some((r) => r.pmid === id), `${l.id}: kaynak listesinde olmayan PMID ${id}`);
+  }
+});
+
+test('shencode: kaynaklar geçerli PMID ve iki dilde; tanıtım metni iki dilde aynı yapıda', () => {
+  assert.equal(new Set(SC.REFS.map((r) => r.pmid)).size, SC.REFS.length, 'tekrarlanan PMID');
+  for (const r of SC.REFS) {
+    assert.match(r.pmid, /^[0-9]{6,8}$/);
+    assert.match(r.en, /(19|20)\d{2}$/, `${r.pmid}: künyede yıl yok`);
+    assert.ok(r.tr && r.tr !== r.en);
+  }
+  const shape = (o) => JSON.stringify(o, (k, v) => (typeof v === 'string' ? '' : v));
+  assert.equal(shape(SC.LANDING.en), shape(SC.LANDING.tr), 'LANDING EN/TR yapısı farklı');
+  assert.equal(shape(SC.BODY.en), shape(SC.BODY.tr), 'BODY EN/TR yapısı farklı');
+  assert.equal(shape(SC.PILLARS.rest.en), shape(SC.PILLARS.rest.tr));
+});
+
+test('shencode: üretilen soru bankası kaynakla aynı, rapor metni çalıştırılabilir', async () => {
+  assert.equal(read('assets/js/data/shencode.js'), scBankFile(), 'assets/js/data/shencode.js elle değiştirilmiş');
+  const { gzipSync } = await import('node:zlib');
+  assert.ok(gzipSync(read('assets/js/data/shencode.js'), { level: 9 }).length <= 8 * 1024, 'shencode soru bankası 8 KB gz üstünde');
+  for (const lang of LANGS) {
+    const src = read(`assets/js/results/shencode.${lang}.js`);
+    assert.ok(gzipSync(src, { level: 9 }).length <= 16 * 1024, `shencode.${lang}.js 16 KB gz üstünde`);
+    const box = { window: {} };
+    vm.runInNewContext(src, box);
+    const C = box.window.CODE_TEXT;
+    assert.equal(C.heroes.length, 25);
+    assert.equal(Object.keys(C.pillars).length, 5);
+    assert.equal(Object.keys(C.actions).length, 20);
+    for (const p of Object.values(C.pillars)) assert.ok(p.tests.length >= 1 && p.tests.every((x) => exists(resolveHref(x.url))));
+  }
+});
+
+test('adres: eski .html adresleri yeni adrese yönlendiriyor, iç bağlantılar eskiyi kullanmıyor', () => {
+  for (const [file, [kind, lang]] of Object.entries(LEGACY)) {
+    const html = read(file);
+    const target = url(kind, lang);
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE}${target}">`), `${file}: canonical yeni adresi göstermiyor`);
+    assert.ok(html.includes('location.search+location.hash'), `${file}: yönlendirme sorgu/# taşımıyor`);
+    assert.ok(exists(filePath(kind, lang)), `${file}: hedef sayfa yok`);
+  }
+  const legacy = new Set(Object.keys(LEGACY).map((f) => '/' + f));
+  for (const p of PAGES) {
+    const html = read(p.file);
+    for (const m of html.matchAll(/href="([^"#?]+)/g)) {
+      assert.ok(!legacy.has(m[1]), `${p.file}: eski adrese bağlantı ${m[1]}`);
+      /* Göreli bağlantı TR sayfasında /tr/ altına çözülür ve kırılır. */
+      assert.ok(/^(\/|https?:|mailto:|#)/.test(m[1]), `${p.file}: göreli bağlantı ${m[1]}`);
+    }
+  }
 });

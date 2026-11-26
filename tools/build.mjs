@@ -13,16 +13,19 @@ import { fileURLToPath } from 'node:url';
 
 import { page, icon, expand } from './shell.mjs';
 import { t, UI, RUNTIME_KEYS } from './i18n.mjs';
-import { SITE, LANGS, url, absUrl, filePath, TEST_TR_SLUG, ARTICLE_TR_SLUG } from './lib/routes.mjs';
+import { SITE, LANGS, url, absUrl, filePath, TEST_TR_SLUG, ARTICLE_TR_SLUG, LEGACY, HIDDEN_KINDS } from './lib/routes.mjs';
 import { minifyHtml, minifyJs } from './lib/minify.mjs';
 import { TESTS } from './content-tests.mjs';
 import { ARTICLES } from './content-articles.mjs';
 import { LEGAL } from './content-legal.mjs';
 import { RESULT_TEXTS } from './content-results.mjs';
-import { ILLUSTRATIONS, heroArt, bandChart, DIAGRAMS, sampleScale } from './illustrations.mjs';
+import { ILLUSTRATIONS, bandChart, DIAGRAMS, sampleScale } from './illustrations.mjs';
 import { sampleQuestion, QUESTIONS, TEST_IDS, dataFile } from './lib/questions.mjs';
 import { SCIENCE } from './content-science.mjs';
 import { serviceWorker, manifest } from './sw.mjs';
+import { PILLARS, PILLAR_KEYS, FACETS, HEROES, REFS as CODE_REFS, BASIS as CODE_BASIS, LANDING } from './content-shencode.mjs';
+import { bankFile, textPayload } from './lib/shencode.mjs';
+import { medal, pentagon, PILLAR_HEX } from './shencode-art.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const written = [];
@@ -41,6 +44,7 @@ function writePage(rel, html) { write(rel, minifyHtml(html)); }
    --------------------------------------------------------------- */
 
 const byId = Object.fromEntries(TESTS.map((x) => [x.id, x]));
+const heroById = Object.fromEntries(HEROES.map((h) => [h.id, h]));
 
 /* Sayfaya gömülecek çalışma zamanı sözlüğü ve adresler. */
 function runtime(lang, keys, extra = {}) {
@@ -141,15 +145,28 @@ ${g.ids.map((id) => testCard(id, lang)).join('\n')}
     .map((id) => `<button type="button" class="finder-chip" data-test="${id}" aria-pressed="false">${t(lang, `finder_${id}`)}</button>`)
     .join('\n');
 
+  const deck = ['night-alchemist', 'storm-runner', 'bonfire'].map((id, i) => {
+    const h = heroById[id];
+    if (i < 2) return `<div class="deck-card deck-card--${i}"><div class="deck-card__medal">${medal(h, { size: 112 })}</div><strong class="deck-card__name">${h[lang].name}</strong></div>`;
+    return `<div class="deck-card deck-card--${i}" data-deck-front>
+<div class="deck-card__medal" data-deck-medal>${medal(h, { size: 112 })}</div>
+<span class="deck-card__kicker" data-deck-kicker>${t(lang, 'hero_code_sample')}</span>
+<strong class="deck-card__name" data-deck-name>${h[lang].name}</strong>
+<span class="deck-card__tag" data-deck-tag>${h[lang].tagline}</span>
+${i === 2 ? `<div class="deck-card__code" data-deck-code>${'36578'.split('').map((d, j) => `<span style="--c:${PILLAR_HEX[PILLAR_KEYS[j]]}">${d}</span>`).join('')}</div>` : ''}
+</div>`;
+  }).join('\n');
+
   return `<header class="hero">
 <div class="hero-grid">
 <div class="hero-content">
 <span class="doctor-badge">${icon('stethoscope')} ${t(lang, 'hero_badge')}</span>
+<span class="hero-kicker">${icon('sparkles')} ${t(lang, 'hero_code_kicker')} · ${t(lang, 'hero_code_meta')}</span>
 <h1>${t(lang, 'hero_title')}</h1>
 <p class="hero-lede">${t(lang, 'hero_desc')}</p>
 <div class="hero-actions">
-<a href="#tests" class="btn btn--primary">${t(lang, 'hero_btn')} ${icon('arrow-right')}</a>
-<a href="${url('about', lang)}" class="btn btn--ghost">${t(lang, 'hero_btn2')}</a>
+<a href="${url('quiz', lang)}?type=shencode&amp;mode=full" class="btn btn--primary btn--lg" data-code-start>${t(lang, 'hero_btn')} ${icon('arrow-right')}</a>
+<a href="${url('shencode', lang)}#heroes" class="btn btn--ghost btn--lg">${t(lang, 'hero_btn2')}</a>
 </div>
 <div class="hero-trust">
 <span>${icon('check')} ${t(lang, 'trust_1')}</span>
@@ -157,9 +174,7 @@ ${g.ids.map((id) => testCard(id, lang)).join('\n')}
 <span>${icon('clock')} ${t(lang, 'trust_3')}</span>
 </div>
 </div>
-<div class="hero-visual">${heroArt(GROUPS.flatMap((g) => g.ids).map((id) => ({
-    id, href: url('test', lang, id), name: byId[id][lang].name, glyph: icon(byId[id].icon)
-  })), t(lang, 'hero_orbit_label'))}</div>
+<div class="hero-visual"><div class="hero-deck" aria-hidden="true">${deck}</div></div>
 </div>
 </header>
 
@@ -205,14 +220,355 @@ ${GROUPS.flatMap((g) => g.ids).map((id) => `<a class="health-map__tile" data-ton
 <section class="section" id="tests">
 <div class="wrap">
 <div class="section-head">
-<h2>${t(lang, 'cat_title')}</h2>
-<p>${t(lang, 'cat_desc')}</p>
+<h2>${t(lang, 'home_tests_title')}</h2>
+<p>${t(lang, 'home_tests_desc')}</p>
 </div>
 ${groups}
 </div>
 </section>
 
 <p class="home-note">${t(lang, 'home_note')}</p>
+</main>`;
+}
+
+/* ---------------------------------------------------------------
+   SHENCODE — tanıtım sayfası, galeri, profil adımı ve sonuç sayfası
+   --------------------------------------------------------------- */
+
+const pillarName = (k, lang) => PILLARS[k][lang].name;
+
+function heroCard(h, lang) {
+  const L = LANDING[lang];
+  const chips = h.strong
+    ? `<span class="hchip" style="--c:${PILLAR_HEX[h.strong]}"><i></i>${L.chip_strong}: ${pillarName(h.strong, lang)}</span>
+<span class="hchip hchip--weak" style="--c:${PILLAR_HEX[h.weak]}"><i></i>${L.chip_weak}: ${pillarName(h.weak, lang)}</span>`
+    : `<span class="hchip hchip--flat">${h.level ? L.chip_flat.replace('{n}', h.level) : L.chip_flat_low}</span>`;
+  return `<article class="hcard reveal" id="hero-${h.id}" data-strong="${h.strong || 'flat'}">
+<div class="hcard__medal">${medal(h, { size: 104 })}</div>
+<h3 class="hcard__name">${h[lang].name}</h3>
+<p class="hcard__tag">${h[lang].tagline}</p>
+<div class="hcard__chips">${chips}</div>
+<details class="hcard__more">
+<summary>${lang === 'tr' ? 'Profili oku' : 'Read the profile'}</summary>
+<p>${h[lang].desc}</p>
+<p class="hcard__quest"><strong>${t(lang, 'sc_quest')}:</strong> ${h[lang].quest}</p>
+</details>
+</article>`;
+}
+
+function codeLandingMain(lang) {
+  const L = LANDING[lang];
+  const sample = { rest: 42, move: 84, fuel: 66, mind: 58, bond: 74 };
+  const start = `${url('quiz', lang)}?type=shencode&amp;mode=full`;
+  const deep = `${url('quiz', lang)}?type=shencode&amp;mode=deep`;
+
+  const pillars = PILLAR_KEYS.map((k, i) => {
+    const p = PILLARS[k][lang];
+    const facets = Object.values(FACETS).filter((f) => f.p === k).map((f) => `<li>${f[lang]}</li>`).join('');
+    return `<article class="pcard reveal" style="--c:${PILLAR_HEX[k]}">
+<span class="pcard__n">0${i + 1}</span>
+<span class="pcard__icon">${icon(PILLARS[k].icon)}</span>
+<h3>${p.name}</h3>
+<p class="pcard__what">${p.what}</p>
+<ul class="pcard__facets">${facets}</ul>
+</article>`;
+  }).join('\n');
+
+  const filters = [`<button type="button" class="hfilter" data-filter="all" aria-pressed="true">${L.filter_all}</button>`,
+    ...PILLAR_KEYS.map((k) => `<button type="button" class="hfilter" data-filter="${k}" aria-pressed="false" style="--c:${PILLAR_HEX[k]}"><i></i>${pillarName(k, lang)}</button>`),
+    `<button type="button" class="hfilter" data-filter="flat" aria-pressed="false">${L.filter_flat}</button>`].join('');
+
+  return `<header class="code-hero">
+<div class="code-hero__inner">
+<div class="code-hero__copy">
+<span class="hero-kicker">${icon('sparkles')} ${L.kicker}</span>
+<h1 class="code-hero__title">Shen<span>Code</span></h1>
+<p class="lede">${L.lede}</p>
+<div class="code-hero__actions">
+<a class="btn btn--primary btn--lg" href="${start}">${L.btn_core} ${icon('arrow-right')}</a>
+<a class="btn btn--ghost btn--lg" href="${deep}">${L.btn_deep}</a>
+</div>
+<p class="code-hero__meta">${icon('clock')} ${L.meta_core} · ${L.meta_deep} &nbsp; ${icon('lock')} ${t(lang, 'trust_2')}</p>
+</div>
+<figure class="code-hero__art" aria-hidden="true">
+<div class="code-orbit">
+${pentagon(sample, { size: 300, cls: 'code-orbit__penta' })}
+${PILLAR_KEYS.map((k, i) => `<span class="code-orbit__node" style="--i:${i};--c:${PILLAR_HEX[k]}">${icon(PILLARS[k].icon)}<b>${pillarName(k, lang)}</b></span>`).join('')}
+<div class="code-orbit__medal">${medal(heroById['storm-runner'], { size: 96 })}</div>
+</div>
+<figcaption>${L.sample} · ${heroById['storm-runner'][lang].name} · <span class="tnum">48675</span></figcaption>
+</figure>
+</div>
+</header>
+
+<main id="main" class="code-page">
+<section class="code-sec">
+<div class="wrap">
+<h2 class="code-sec__title">${L.how_title}</h2>
+<ol class="steps">
+${L.steps.map((st, i) => `<li class="step reveal"><span class="step__n">${i + 1}</span><h3>${st.t}</h3><p>${st.d}</p></li>`).join('\n')}
+</ol>
+</div>
+</section>
+
+<section class="code-sec" id="pillars">
+<div class="wrap">
+<div class="code-sec__head"><h2 class="code-sec__title">${L.pillars_title}</h2><p>${L.pillars_desc}</p></div>
+<div class="pgrid">
+${pillars}
+</div>
+</div>
+</section>
+
+<section class="code-sec code-sec--heroes" id="heroes">
+<div class="wrap">
+<div class="code-sec__head"><h2 class="code-sec__title">${L.heroes_title}</h2><p>${L.heroes_desc}</p></div>
+<div class="hfilters" role="group" aria-label="${L.filter_label}">${filters}</div>
+<div class="hgrid" data-hgrid>
+${HEROES.map((h) => heroCard(h, lang)).join('\n')}
+</div>
+</div>
+</section>
+
+<section class="code-sec">
+<div class="wrap code-split">
+<div>
+<h2 class="code-sec__title">${L.report_title}</h2>
+<ul class="rlist">
+${L.report.map((r) => `<li class="reveal">${icon('check')}<div><strong>${r.t}</strong><span>${r.d}</span></div></li>`).join('\n')}
+</ul>
+</div>
+<div>
+<h2 class="code-sec__title">${L.compare_title}</h2>
+<table class="ctable">
+<thead><tr>${L.compare_head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+<tbody>
+${L.compare_rows.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('\n')}
+</tbody>
+</table>
+<div class="ctable__actions">
+<a class="btn btn--primary" href="${start}">${L.btn_core}</a>
+<a class="btn btn--ghost" href="${deep}">${L.btn_deep}</a>
+</div>
+</div>
+</div>
+</section>
+
+<section class="code-sec">
+<div class="wrap code-narrow">
+<h2 class="code-sec__title">${L.faq_title}</h2>
+${L.faq.map((f) => `<div class="faq-item"><h3>${f.q}</h3><p>${f.a}</p></div>`).join('\n')}
+</div>
+</section>
+
+<section class="code-sec">
+<div class="wrap code-narrow">
+<h2 class="code-sec__title">${L.science_title}</h2>
+<p>${L.science_desc}</p>
+<ul class="basis">
+${CODE_BASIS[lang].map((b) => `<li class="basis__item">${b}</li>`).join('\n')}
+</ul>
+<ol class="refs">
+${CODE_REFS.map((r) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/" target="_blank" rel="noopener noreferrer">${r[lang]}</a><span class="ref__id">PMID ${r.pmid}</span></li>`).join('\n')}
+</ol>
+<div class="callout callout--warn"><p>${t(lang, 'test_warn')}</p></div>
+</div>
+</section>
+
+<section class="code-final">
+<div class="wrap">
+<h2>${L.final_title}</h2>
+<p>${L.final_desc}</p>
+<a class="btn btn--primary btn--lg" href="${start}">${L.btn_core} ${icon('arrow-right')}</a>
+</div>
+</section>
+</main>`;
+}
+
+/* Test öncesi profil adımı — yalnızca type=shencode iken görünür. */
+function intakeForm(lang, { submit, skip = true, id = 'intake' } = {}) {
+  const field = (name, label, unit, min, max, hint = '') => `<label class="ifield">
+<span class="ifield__label">${label}</span>
+<span class="ifield__box"><input type="number" inputmode="decimal" name="${name}" min="${min}" max="${max}" step="any" autocomplete="off"><span class="ifield__unit">${unit}</span></span>
+${hint ? `<span class="ifield__hint">${hint}</span>` : ''}
+</label>`;
+  const seg = (name, label, opts) => `<fieldset class="iseg">
+<legend>${label}</legend>
+<div class="iseg__opts">${opts.map(([v, txt]) => `<label><input type="radio" name="${name}" value="${v}"><span>${txt}</span></label>`).join('')}</div>
+</fieldset>`;
+  return `<form class="intake" id="${id}" novalidate>
+<div class="intake__grid">
+${field('age', t(lang, 'intake_age'), t(lang, 'intake_unit_yr'), 12, 110)}
+${field('height', t(lang, 'intake_height'), t(lang, 'intake_unit_cm'), 120, 230)}
+${field('weight', t(lang, 'intake_weight'), t(lang, 'intake_unit_kg'), 30, 300)}
+${field('waist', t(lang, 'intake_waist'), t(lang, 'intake_unit_cm'), 40, 200, t(lang, 'intake_waist_hint'))}
+</div>
+${seg('smoke', t(lang, 'intake_smoke'), [['never', t(lang, 'intake_smoke_never')], ['past', t(lang, 'intake_smoke_past')], ['now', t(lang, 'intake_smoke_now')]])}
+${seg('chrono', t(lang, 'intake_chrono'), [['morning', t(lang, 'intake_chrono_morning')], ['neither', t(lang, 'intake_chrono_neither')], ['evening', t(lang, 'intake_chrono_evening')]])}
+<p class="intake__bmi tnum" data-bmi aria-live="polite"></p>
+<div class="intake__actions">
+<button type="submit" class="btn btn--primary">${submit} ${icon('arrow-right')}</button>
+${skip ? `<button type="button" class="btn btn--quiet" data-intake-skip>${t(lang, 'intake_skip')}</button>` : ''}
+</div>
+<p class="intake__note">${icon('lock')} ${t(lang, 'intake_saved')}</p>
+</form>`;
+}
+
+function intakeStage(lang) {
+  return `<section class="intake-stage" hidden>
+<div class="intake-stage__head">
+<span class="intake-stage__icon">${icon('user-round')}</span>
+<div>
+<h1>${t(lang, 'intake_title')}</h1>
+<p>${t(lang, 'intake_desc')}</p>
+</div>
+</div>
+${intakeForm(lang, { submit: t(lang, 'intake_go') })}
+</section>`;
+}
+
+/* Sonuç sayfası: iskelet. Bütün içerik code.js ile, verilerden. */
+function codeResultMain(lang) {
+  /* code.js sütun ikonlarını çalışma anında çiziyor; sprite'a girsinler. */
+  const spriteKeep = `<svg hidden aria-hidden="true">${PILLAR_KEYS.map((k) => icon(PILLARS[k].icon)).join('')}</svg>`;
+  return `<main id="main" class="cres">
+${spriteKeep}
+<div class="shared-note" id="code-shared" hidden>
+${icon('info')} <span>${t(lang, 'sc_shared_note')}</span>
+<a class="btn btn--primary btn--sm" href="${url('quiz', lang)}?type=shencode&amp;mode=full">${t(lang, 'sc_shared_cta')}</a>
+</div>
+
+<section class="reveal-card" id="reveal">
+<div class="reveal-card__bg" aria-hidden="true"></div>
+<div class="reveal-card__inner">
+<div class="reveal-card__medal" id="hero-medal"></div>
+<div class="reveal-card__copy">
+<span class="reveal-card__kicker">${t(lang, 'sc_your_hero')}</span>
+<h1 id="hero-name">${t(lang, 'sc_analyzing')}</h1>
+<p class="reveal-card__tag" id="hero-tag"></p>
+<div class="codebar">
+<div class="codebar__digits" id="code-digits" aria-describedby="code-hint"></div>
+<div class="codebar__meta">
+<span class="codebar__label">${t(lang, 'sc_code_label')}</span>
+<span class="codebar__hint" id="code-hint">${t(lang, 'sc_code_hint')}</span>
+</div>
+<div class="codebar__total"><span class="tnum" id="code-total">–</span><small>${t(lang, 'sc_total')}</small></div>
+</div>
+<p class="reveal-card__mode" id="code-mode"></p>
+</div>
+</div>
+</section>
+
+<div class="cres-grid">
+<div class="cres-main">
+
+<section class="panel cpanel" id="why-panel">
+<h2>${t(lang, 'sc_why_title')}</h2>
+<div class="why">
+<figure class="why__penta" id="penta"></figure>
+<div class="why__text">
+<p id="why-text"></p>
+<p class="why__desc" id="hero-desc"></p>
+</div>
+</div>
+<div class="traits">
+<div class="traits__col"><h3>${icon('sparkles')} ${t(lang, 'sc_powers')}</h3><ul id="hero-powers"></ul></div>
+<div class="traits__col traits__col--watch"><h3>${icon('alert-triangle')} ${t(lang, 'sc_watch')}</h3><ul id="hero-watch"></ul></div>
+</div>
+<div class="quest"><span class="quest__icon">${icon('target')}</span><div><strong>${t(lang, 'sc_quest')}</strong><p id="hero-quest"></p></div></div>
+</section>
+
+<section class="panel cpanel" id="pillars-panel">
+<h2>${t(lang, 'sc_pillars_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_pillars_desc')}</p>
+<div class="pillars" id="pillars"></div>
+<div class="deep-cta" id="deep-cta" hidden>
+<div><strong>${t(lang, 'sc_deep_cta')}</strong><span>${t(lang, 'sc_deep_meta')}</span></div>
+<a class="btn btn--primary btn--sm" href="${url('quiz', lang)}?type=shencode&amp;mode=deep">${t(lang, 'sc_deep_cta')} ${icon('arrow-right')}</a>
+</div>
+</section>
+
+<section class="panel cpanel" id="lever-panel">
+<h2>${icon('trending-up')} ${t(lang, 'sc_lever_title')}</h2>
+<div class="lever" id="lever"></div>
+</section>
+
+<section class="panel cpanel" id="loops-panel">
+<h2>${t(lang, 'sc_loops_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_loops_desc')}</p>
+<div class="loops" id="loops"></div>
+</section>
+
+<section class="panel cpanel panel--plan">
+<h2>${icon('list-checks')} ${t(lang, 'sc_plan_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_plan_desc')}</p>
+<ol class="plan" id="code-plan"></ol>
+</section>
+
+<section class="panel panel--flag" id="code-flags-panel" hidden>
+<h2>${icon('alert-triangle')} ${t(lang, 'sc_flags_title')}</h2>
+<p>${t(lang, 'sc_flags_desc')}</p>
+<ul class="flags" id="code-flags"></ul>
+</section>
+</div>
+
+<aside class="cres-side">
+<section class="panel cpanel" id="body-panel">
+<h2>${icon('user-round')} ${t(lang, 'sc_body_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_body_desc')}</p>
+<div class="body" id="body"></div>
+<details class="body-edit no-print" id="body-edit">
+<summary>${t(lang, 'sc_body_edit')}</summary>
+${intakeForm(lang, { submit: t(lang, 'sc_body_save'), skip: false, id: 'body-form' })}
+</details>
+</section>
+
+<section class="panel cpanel no-print" id="share-panel">
+<h2>${icon('share')} ${t(lang, 'sc_share_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_share_desc')}</p>
+<canvas id="code-card" class="code-card" width="1080" height="1350" role="img" aria-label="${t(lang, 'sc_share_title')}"></canvas>
+<div class="share-row">
+<button type="button" class="share-btn share-btn--native" data-cshare="native" hidden>${icon('share')} ${t(lang, 'res_native')}</button>
+<button type="button" class="share-btn share-btn--x" data-cshare="x">${icon('x-brand')} ${t(lang, 'res_x')}</button>
+<button type="button" class="share-btn share-btn--wa" data-cshare="whatsapp">${icon('whatsapp')} ${t(lang, 'res_whatsapp')}</button>
+<button type="button" class="share-btn share-btn--ghost" data-cshare="copy">${icon('link')} <span data-copy-label>${t(lang, 'res_copy')}</span></button>
+<button type="button" class="share-btn share-btn--ghost" data-cshare="image">${icon('image')} ${t(lang, 'res_image')}</button>
+</div>
+</section>
+
+<section class="panel cpanel" id="next-panel">
+<h2>${t(lang, 'sc_next_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_next_desc')}</p>
+<div class="nexts" id="nexts"></div>
+</section>
+
+<section class="panel cpanel" id="quality-panel" hidden>
+<p class="quality" id="quality"></p>
+</section>
+
+<section class="panel cpanel no-print">
+<p class="history-line" id="code-history" hidden></p>
+<div class="link-row">
+<a id="code-retake" href="${url('quiz', lang)}?type=shencode&amp;mode=full">${icon('refresh')} ${t(lang, 'sc_retake')}</a>
+<a href="${url('shencode', lang)}#heroes">${icon('sparkles')} ${t(lang, 'sc_gallery')}</a>
+<button type="button" id="code-print">${icon('printer')} ${t(lang, 'sc_print')}</button>
+</div>
+</section>
+
+<section class="panel panel--evidence">
+<h2>${icon('book-open')} ${t(lang, 'sc_refs_title')}</h2>
+<h3 class="refs__title">${t(lang, 'sc_basis_title')}</h3>
+<ul class="basis">${CODE_BASIS[lang].map((b) => `<li class="basis__item">${b}</li>`).join('')}</ul>
+<details class="refs-more">
+<summary>${t(lang, 'sc_refs_show').replace('{n}', CODE_REFS.length)}</summary>
+<ol class="refs">
+${CODE_REFS.map((r) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/" target="_blank" rel="noopener noreferrer">${r[lang]}</a><span class="ref__id">PMID ${r.pmid}</span></li>`).join('\n')}
+</ol>
+</details>
+<div class="med-note"><span class="med-note__icon">${icon('alert-triangle')}</span><span>${t(lang, 'sc_disclaimer')}</span></div>
+</section>
+</aside>
+</div>
 </main>`;
 }
 
@@ -381,7 +737,10 @@ ${article.refs.map((r) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid
 <section class="doc-cta">
 <h2>${t(lang, 'art_cta_title')}</h2>
 <p>${t(lang, 'art_cta_desc')}</p>
+<div class="doc-cta__actions">
 <a class="btn btn--primary" href="${url('test', lang, test.id)}">${t(lang, 'art_cta_btn')} ${icon('arrow-right')}</a>
+<a class="btn btn--glass" href="${url('quiz', lang)}?type=shencode&amp;mode=full">${t(lang, 'hero_btn')}</a>
+</div>
 </section>
 
 <a class="next-article" href="${url('article', lang, next.slug)}">
@@ -505,6 +864,8 @@ function quizMain(lang) {
 <span class="quiz-saved">${icon('check')} ${t(lang, 'quiz_saved')}</span>
 </div>
 
+${intakeStage(lang)}
+
 <div class="resume">
 <p>${t(lang, 'quiz_resume_text')}</p>
 <button type="button" class="btn btn--primary btn--sm" data-resume-yes>${t(lang, 'quiz_resume_yes')}</button>
@@ -585,6 +946,7 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <h1 id="result-title">${t(lang, 'res_analyzing')}</h1>
 <span class="band-chip" id="band-chip"></span>
 <div class="score__text" id="result-text"></div>
+<p class="pattern" id="pattern" hidden></p>
 <p class="score__from" id="result-from"></p>
 <div class="med-note">
 <span class="med-note__icon">${icon('alert-triangle')}</span>
@@ -608,6 +970,11 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 <button type="button" class="btn btn--quiet btn--sm no-print" id="tracker-print">${icon('printer')} ${t(lang, 'res_track_print')}</button>
 </div>
 </div>
+</section>
+
+<section class="panel panel--profile" id="profile-panel" hidden>
+<h2>${icon('user-round')} ${t(lang, 'res_profile_title')}</h2>
+<ul class="profile-notes" id="profile-notes"></ul>
 </section>
 
 <section class="panel panel--flag" id="flags-panel" hidden>
@@ -640,6 +1007,13 @@ ${icon('info')} <span>${t(lang, 'res_shared_note')}</span>
 </div>
 
 <div>
+<section class="panel panel--code no-print" id="code-cta">
+<span class="code-cta__mark" aria-hidden="true"></span>
+<h2>${t(lang, 'res_code_title')}</h2>
+<p id="code-cta-text">${t(lang, 'res_code_desc')}</p>
+<a class="btn btn--primary btn--block" id="code-cta-btn" href="${url('quiz', lang)}?type=shencode&amp;mode=full">${t(lang, 'res_code_btn')} ${icon('arrow-right')}</a>
+</section>
+
 <section class="panel">
 <h2>${t(lang, 'res_share_title')}</h2>
 <p>${t(lang, 'res_share_desc')}</p>
@@ -740,8 +1114,32 @@ for (const lang of LANGS) {
     title: t(lang, 'home_doc_title'), desc: t(lang, 'home_doc_desc'),
     ogImage: ogFor('home', lang),
     css: ['home.css'], main: homeMain(lang),
-    scripts: ['home.js'], inlineJs: runtime(lang, RUNTIME_KEYS.home),
+    scripts: ['home.js'], inlineJs: runtime(lang, RUNTIME_KEYS.home, { CODE_URL: url('codeResult', lang) }),
     breadcrumb: [{ name: 'ShenTechin MED', url: absUrl('home', lang) }]
+  }));
+
+  /* --- ShenCode tanıtım + galeri --- */
+  writePage(filePath('shencode', lang), page({
+    kind: 'shencode', lang, active: 'code',
+    title: LANDING[lang].title, desc: LANDING[lang].desc,
+    ogImage: ogFor('shencode', lang),
+    css: ['code.css'], main: codeLandingMain(lang),
+    scripts: ['gallery.js'],
+    faq: LANDING[lang].faq,
+    quiz: { name: 'ShenCode', about: LANDING[lang].kicker },
+    breadcrumb: [
+      { name: 'ShenTechin MED', url: absUrl('home', lang) },
+      { name: 'ShenCode' }
+    ]
+  }));
+
+  /* --- ShenCode sonuç --- */
+  writePage(filePath('codeResult', lang), page({
+    kind: 'codeResult', lang, noindex: true, active: 'code',
+    title: t(lang, 'sc_doc_title'), desc: t(lang, 'sc_doc_desc'),
+    css: ['result.css', 'code-result.css', 'intake.css'], scripts: ['code.js'],
+    inlineJs: runtime(lang, RUNTIME_KEYS.code, { CODE_PAGE_URL: url('shencode', lang) }),
+    main: codeResultMain(lang)
   }));
 
   /* --- hakkımızda --- */
@@ -772,8 +1170,8 @@ for (const lang of LANGS) {
   writePage(filePath('quiz', lang), page({
     kind: 'quiz', lang, noindex: true,
     title: t(lang, 'quiz_doc_title'), desc: t(lang, 'quiz_doc_desc'),
-    css: ['quiz.css'], scripts: ['quiz.js'], focus: true,
-    inlineJs: runtime(lang, RUNTIME_KEYS.quiz),
+    css: ['quiz.css', 'intake.css'], scripts: ['quiz.js'], focus: true,
+    inlineJs: runtime(lang, RUNTIME_KEYS.quiz, { CODE_RESULT_URL: url('codeResult', lang) }),
     main: quizMain(lang)
   }));
 
@@ -782,7 +1180,10 @@ for (const lang of LANGS) {
     kind: 'result', lang, noindex: true,
     title: t(lang, 'res_doc_title'), desc: t(lang, 'res_doc_desc'),
     css: ['result.css'], scripts: ['result.js', 'report.js'],
-    inlineJs: runtime(lang, RUNTIME_KEYS.result),
+    inlineJs: runtime(lang, RUNTIME_KEYS.result, {
+      CODE_URL: url('codeResult', lang),
+      PILLAR_OF: { sleep: 'rest', fitness: 'move', heart: 'move', diet: 'fuel', stress: 'mind', focus: 'mind', tech: 'mind', immunity: 'rest', skin: 'fuel' }
+    }),
     main: resultMain(lang)
   }));
 
@@ -849,15 +1250,21 @@ for (const lang of LANGS) {
   }
 }
 
-/* --- /insights/ ve /tr/yazilar/ boşta kalmasın --- */
-for (const [dir, target] of [['insights/index.html', url('insights', 'en')], ['tr/yazilar/index.html', url('insights', 'tr')]]) {
-  write(dir, `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8">
-<title>Insights — ShenTechin MED</title>
+/* --- eski .html adresleri: yeni adrese yönlendir ---
+   GitHub Pages sunucu tarafı 301 veremiyor. canonical + anında
+   location.replace (sorgu ve # korunur: paylaşılmış sonuç bağlantıları
+   cevapları # içinde taşıyor) + JS'siz tarayıcı için meta refresh.
+   Google sıfır saniyelik meta refresh'i kalıcı yönlendirme sayar. */
+for (const [file, [kind, lang]] of Object.entries(LEGACY)) {
+  const target = url(kind, lang);
+  write(file, `<!DOCTYPE html>
+<html lang="${lang}"><head><meta charset="UTF-8">
+<title>ShenTechin MED</title>
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="${SITE}${target}">
+<script>location.replace(${JSON.stringify(target)}+location.search+location.hash)</script>
 <meta http-equiv="refresh" content="0; url=${target}">
-</head><body><p><a href="${target}">ShenTechin MED</a></p></body></html>
+</head><body><p><a href="${target}">${target}</a></p></body></html>
 `);
 }
 
@@ -872,6 +1279,11 @@ for (const [dir, target] of [['insights/index.html', url('insights', 'en')], ['t
 
 for (const id of TEST_IDS) {
   write(`assets/js/data/${id}.js`, dataFile(id));
+}
+write('assets/js/data/shencode.js', bankFile());
+for (const lang of LANGS) {
+  write(`assets/js/results/shencode.${lang}.js`, `window.CODE_TEXT=${JSON.stringify(textPayload(lang, {},
+    (id) => url('test', lang, id), (id) => byId[id][lang].name))};\n`);
 }
 
 for (const lang of LANGS) {
@@ -906,7 +1318,7 @@ for (const lang of LANGS) {
    satırlar birleştirilmez — bkz. lib/minify.mjs). Elle düzenlemeyin.
    --------------------------------------------------------------- */
 
-const SCRIPTS = ['app', 'quiz', 'result', 'report', 'home', 'diagram'];
+const SCRIPTS = ['app', 'quiz', 'result', 'report', 'home', 'diagram', 'code', 'gallery'];
 for (const name of SCRIPTS) {
   write(`assets/js/${name}.js`,
     minifyJs(fs.readFileSync(path.join(ROOT, `assets/js/src/${name}.js`), 'utf8')) + '\n');
@@ -928,6 +1340,7 @@ for (const lang of LANGS) {
     });
   };
   add('home', null, lang === 'en' ? '1.0' : '0.9');
+  add('shencode', null, '1.0', '2026-11-26');
   add('insights', null, '0.8');
   add('about', null, '0.6');
   for (const test of TESTS) add('test', test.id, '0.9');
@@ -949,10 +1362,7 @@ ${e.alt.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="$
 
 write('robots.txt', `User-agent: *
 Allow: /
-Disallow: /quiz.html
-Disallow: /result.html
-Disallow: /tr/test.html
-Disallow: /tr/sonuc.html
+${LANGS.flatMap((l) => HIDDEN_KINDS.filter((k) => k !== 'notfound').map((k) => `Disallow: ${url(k, l)}`)).join('\n')}
 
 Sitemap: ${SITE}/sitemap.xml
 `);
@@ -972,6 +1382,7 @@ write('sw.js', serviceWorker(stamp, [
   '/assets/js/app.js',
   '/assets/js/quiz.js',
   '/assets/js/result.js',
+  '/assets/js/code.js',
   '/assets/fonts/pjs-latin.woff2',
   '/assets/fonts/pjs-latin-ext.woff2',
   '/favicon.svg',

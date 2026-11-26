@@ -296,6 +296,10 @@ export function diffRatio(aBuf, bBuf) {
    Denetlenecek sayfalar
    --------------------------------------------------------------- */
 
+/* Derin sürüm için sabit bir cevap dizisi: Herkesin Limanı (Bağ güçlü,
+   Zihin zayıf), alt boyutlar arasında gerçekçi dağılım, iki döngü açık. */
+const CODE_DEEP = '356876565645765767477765684574768757268766744545465758767486687863553689aa51888378799161a198a98787a9';
+
 const CASES = [
   { id: 'home', path: (l) => url('home', l) },
   { id: 'about', path: (l) => url('about', l) },
@@ -308,6 +312,11 @@ const CASES = [
      yalnızca burada tam hâliyle çiziliyor. */
   { id: 'report', path: (l) => `${url('result', l)}#r=sleep.f.3666686668699669662296664` },
   { id: 'legal', path: (l) => url('privacy', l) },
+  /* ShenCode: tanıtım + galeri (uzun sayfa), profil adımı (kayıtlı profil
+     yokken test ekranı önce onu gösterir) ve derin sürüm raporu. */
+  { id: 'code', tall: 5600, path: (l) => url('shencode', l) },
+  { id: 'codeintake', path: (l) => `${url('quiz', l)}?type=shencode&mode=full` },
+  { id: 'coderes', tall: 4600, path: (l) => `${url('codeResult', l)}#c=d.${CODE_DEEP}` },
   { id: 'notfound', path: (l) => url('notfound', l) }
 ];
 
@@ -326,6 +335,30 @@ const VIEWPORTS = [
    --------------------------------------------------------------- */
 
 const SMOKE = [
+  {
+    name: 'ShenCode: profil kaydı yokken test ekranı önce profil adımını gösteriyor',
+    url: (l) => `${url('quiz', l)}?type=shencode&mode=full`,
+    check: (dom) => (/<section class="intake-stage">/.test(dom) && /class="quiz-main" hidden/.test(dom) ? null : 'profil adımı görünmüyor')
+  },
+  {
+    name: 'ShenCode: derin rapor kahramanı, 5 haneyi, 5 sütunu ve 20 alt boyutu çiziyor',
+    url: (l) => `${url('codeResult', l)}#c=d.${CODE_DEEP}`,
+    check: (dom) => {
+      const digits = (dom.match(/class="codebar__digit"/g) || []).length;
+      const pillars = (dom.match(/<article class="pillar"/g) || []).length;
+      const facets = (dom.match(/class="facet"/g) || []).length;
+      if (!/<h1 id="hero-name">(Everyone’s Harbour|Herkesin Limanı)<\/h1>/.test(dom)) return 'kahraman adı yazılmadı';
+      if (digits !== 5 || pillars !== 5 || facets !== 20) return `hane ${digits}, sütun ${pillars}, alt boyut ${facets}`;
+      if (!/class="loop loop--loop"/.test(dom)) return 'döngü kartı yok';
+      if (!/class="plan__item"/.test(dom)) return 'plan boş';
+      return null;
+    }
+  },
+  {
+    name: 'ShenCode: tanıtım sayfasında 25 kahraman kartı var',
+    url: (l) => url('shencode', l),
+    check: (dom) => ((dom.match(/<article class="hcard/g) || []).length === 25 ? null : 'kahraman kartı sayısı 25 değil')
+  },
   {
     name: 'test ekranı 1-10 ölçeğini çiziyor',
     url: (l) => `${url('quiz', l)}?type=sleep&mode=quick`,
@@ -480,7 +513,7 @@ try {
         `theme=${theme}` + (hash ? '#' + hash : '');
 
       try {
-        await screenshot(target, shot, vp.width, vp.height, seat);
+        await screenshot(target, shot, vp.width, c.tall && vp.id === 'd' ? c.tall : c.tall ? Math.round(c.tall * 1.5) : vp.height, seat);
       } catch (e) {
         failures.push(`${name} — ekran görüntüsü alınamadı: ${e.message}`);
         return;
@@ -505,7 +538,7 @@ try {
          kaynaklı; gerçek bir regresyon ikinci denemede de kalır. */
       if (ratio > THRESHOLD) {
         try {
-          await screenshot(target, shot, vp.width, vp.height, seat);
+          await screenshot(target, shot, vp.width, c.tall && vp.id === 'd' ? c.tall : c.tall ? Math.round(c.tall * 1.5) : vp.height, seat);
           ratio = diffRatio(fs.readFileSync(baseline), fs.readFileSync(shot));
         } catch (e) { /* ilk ölçüm geçerli kalsın */ }
       }

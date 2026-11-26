@@ -52,88 +52,6 @@
 
 /* ---------- HERO ÇİZİMİ ---------- */
 .hero-visual { display: flex; justify-content: center; }
-.hero-art { width: 100%; height: auto; overflow: visible; display: block; }
-
-/* Yörünge: dokuz test halkanın çevresinde. Konum, kabın genişliğine
-   göre (cqw) hesaplanır; her boyutta düğümler aynı çember üzerinde kalır. */
-.orbit {
-  position: relative; width: min(100%, 400px);
-  container-type: inline-size;
-}
-.orbit__list { list-style: none; margin: 0; padding: 0; }
-.orbit__list li {
-  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
-  transform: rotate(var(--a)) translateX(46.5cqw) rotate(calc(var(--a) * -1));
-}
-.orbit__node {
-  position: absolute; left: -22px; top: -22px;
-  display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; border-radius: 50%;
-  background: var(--bg-elev); color: var(--tone);
-  border: 1.5px solid color-mix(in srgb, var(--tone) 35%, var(--border));
-  box-shadow: var(--shadow-1);
-  text-decoration: none;
-  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1) var(--ease),
-              color var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease);
-}
-.orbit__node .icon { width: 20px; height: 20px; }
-.orbit__node:hover, .orbit__node:focus-visible {
-  background: var(--tone); color: var(--bg-elev);
-  transform: scale(1.14);
-  box-shadow: 0 10px 24px -10px var(--tone);
-  z-index: 2;
-}
-.orbit__tip {
-  position: absolute; top: calc(100% + 8px); left: 50%;
-  transform: translate(-50%, -4px);
-  padding: 5px 10px; border-radius: var(--r-sm);
-  background: var(--bg-inverse); color: var(--fg-inverse);
-  font-size: var(--step--2); font-weight: 700; white-space: nowrap;
-  opacity: 0; pointer-events: none;
-  transition: opacity var(--dur-1) var(--ease), transform var(--dur-2) var(--ease-out);
-}
-.orbit__node:hover .orbit__tip, .orbit__node:focus-visible .orbit__tip {
-  opacity: 1; transform: translate(-50%, 0);
-}
-/* Düğümler sırayla belirir — halkanın "dolduğu" hissi. */
-@media (prefers-reduced-motion: no-preference) {
-  .orbit__node { animation: popIn var(--dur-3) var(--ease-out) both; }
-  .orbit__list li:nth-child(2) .orbit__node { animation-delay: 60ms; }
-  .orbit__list li:nth-child(3) .orbit__node { animation-delay: 120ms; }
-  .orbit__list li:nth-child(4) .orbit__node { animation-delay: 180ms; }
-  .orbit__list li:nth-child(5) .orbit__node { animation-delay: 240ms; }
-  .orbit__list li:nth-child(6) .orbit__node { animation-delay: 300ms; }
-  .orbit__list li:nth-child(7) .orbit__node { animation-delay: 360ms; }
-  .orbit__list li:nth-child(8) .orbit__node { animation-delay: 420ms; }
-  .orbit__list li:nth-child(9) .orbit__node { animation-delay: 480ms; }
-}
-
-.hero-art__halo { fill: var(--brand); opacity: .05; }
-.hero-art__track { fill: none; stroke: var(--border); stroke-width: 1.5; }
-.hero-art__core { fill: var(--bg-elev); stroke: var(--border); stroke-width: 1.5; }
-.hero-art__pulse {
-  fill: none; stroke: var(--brand); stroke-width: 3;
-  stroke-linecap: round; stroke-linejoin: round;
-}
-.hero-art__ring {
-  fill: none; stroke-width: 7; stroke-linecap: round;
-  transform-origin: 160px 160px;
-}
-.hero-art__ring--1 { stroke-dasharray: 300 505; }
-.hero-art__ring--2 { stroke-dasharray: 260 356; }
-.hero-art__ring--3 { stroke-dasharray: 150 277; }
-
-/* Nefes ritmi: halkalar farklı hızlarda, sakin biçimde döner. */
-@media (prefers-reduced-motion: no-preference) {
-  .hero-art__ring--1 { animation: spinSlow 26s linear infinite; }
-  .hero-art__ring--2 { animation: spinSlow 19s linear infinite reverse; }
-  .hero-art__ring--3 { animation: spinSlow 13s linear infinite; }
-  .hero-art__core { animation: breathe 5s var(--ease) infinite; transform-origin: 160px 160px; }
-  .hero-art__pulse {
-    stroke-dasharray: 96; --dash: 96;
-    animation: drawIn 2.4s var(--ease-out) .3s both;
-  }
-}
 
 /* ---------- BAŞLANGIÇ SEÇİCİ ---------- */
 .finder {
@@ -289,6 +207,80 @@
   font-size: var(--step--1); line-height: var(--lh-loose);
 }
 
+/* ---------- SHENCODE KAHRAMAN DESTESİ (ana sayfa kahramanı) ----------
+   Üç kart yelpaze gibi açılır; öndeki örnek kahraman ve örnek kod.
+   Kişinin kayıtlı sonucu varsa home.js öndeki kartı onunkiyle değiştirir. */
+.hero-deck {
+  position: relative; width: min(100%, 440px); height: 440px; margin-inline: auto;
+}
+.hero-deck::before {
+  content: ''; position: absolute; inset: 8% 4%; border-radius: 50%;
+  background: conic-gradient(from 200deg, #4f46e5, #ea580c, #16a34a, #0891b2, #db2777, #4f46e5);
+  filter: blur(60px); opacity: .22;
+}
+.deck-card {
+  position: absolute; left: 50%; top: 50%; width: 260px;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: var(--sp-6) var(--sp-5) var(--sp-5);
+  background: var(--bg-elev); border: 1px solid var(--border-soft);
+  border-radius: 28px; box-shadow: var(--shadow-3), var(--edge);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(var(--dx, 0)) scale(var(--sc, 1));
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.deck-card--0, .deck-card--1 { width: 168px; padding: var(--sp-5) var(--sp-4); --sc: .9; }
+.deck-card--0 { --rot: -12deg; --dx: -150px; }
+.deck-card--1 { --rot: 11deg; --dx: 150px; }
+/* Arka kartlar yalnızca madalyonu gösterir; yarım kalan yazı dağınık duruyordu. */
+.deck-card--0 .deck-card__name, .deck-card--1 .deck-card__name { visibility: hidden; height: 0; }
+.deck-card--2 { z-index: 2; }
+.deck-card__medal { margin-bottom: var(--sp-3); }
+.deck-card__kicker {
+  font-size: var(--step--2); font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--fg-subtle); margin-bottom: 4px;
+}
+.deck-card__name { font-size: var(--step-2); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; color: var(--fg); }
+.deck-card__tag { font-size: var(--step--1); color: var(--fg-muted); margin-top: 6px; line-height: 1.4; }
+.deck-card__code { display: flex; gap: 6px; margin-top: var(--sp-4); }
+.deck-card__code span {
+  width: 34px; height: 42px; display: grid; place-items: center;
+  border-radius: 10px; font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums;
+  color: var(--fg); background: var(--bg-sunken);
+  box-shadow: inset 0 -3px 0 var(--c);
+}
+.deck-card.is-mine { box-shadow: var(--shadow-3), 0 0 0 2px color-mix(in srgb, #6d28d9 45%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .deck-card--2 { animation: deckFloat 6s var(--ease) infinite; }
+  .deck-card--0 { animation: deckSway 7s var(--ease) infinite; }
+  .deck-card--1 { animation: deckSway 7s var(--ease) infinite reverse; }
+  @media (hover: hover) {
+    .hero-deck:hover .deck-card--0 { --dx: -168px; --rot: -15deg; }
+    .hero-deck:hover .deck-card--1 { --dx: 168px; --rot: 14deg; }
+  }
+}
+@keyframes deckFloat { 0%, 100% { margin-top: 0; } 50% { margin-top: -10px; } }
+@keyframes deckSway { 0%, 100% { margin-top: 0; } 50% { margin-top: 6px; } }
+
+/* ---------- KAHRAMAN MADALYONU ve ÜST ETİKET (home, code, code-result ortak) ---------- */
+.hero-kicker {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin-bottom: var(--sp-4); padding: 6px 12px 6px 10px;
+  border-radius: var(--r-pill); font-size: var(--step--2); font-weight: 800;
+  letter-spacing: .02em; color: #6d28d9;
+  background: color-mix(in srgb, #6d28d9 9%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, #6d28d9 22%, transparent);
+}
+:root[data-theme='dark'] .hero-kicker { color: #c4b5fd; background: rgba(167, 139, 250, .1); border-color: rgba(167, 139, 250, .25); }
+
+/* Kahraman madalyonu: dolgu yok sayılan işaretler zemin renginden ayrışsın. */
+.medal { display: block; color: var(--border-strong); overflow: visible; }
+.medal__halo { fill: none; stroke-width: 1.5; opacity: .35; }
+.medal__ring { fill: none; stroke: #fff; stroke-opacity: .22; stroke-width: 1.5; }
+.medal__gloss { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 3; stroke-linecap: round; }
+.medal__em { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.medal__tick { stroke-width: 2; }
+.medal__tick--rest { fill: currentColor; }
+.medal__tick--weak { fill: var(--bg-elev); }
+
 /* ---------- MOBİL ---------- */
 @media (max-width: 940px) {
   .hero-grid { grid-template-columns: 1fr; gap: var(--sp-8); text-align: center; }
@@ -296,13 +288,16 @@
   .hero-lede { max-width: none; }
   .hero-actions, .hero-trust { justify-content: center; }
   .hero-visual { order: -1; }
-  .orbit { width: min(72%, 280px); }
-  .orbit__node { width: 38px; height: 38px; left: -19px; top: -19px; }
-  .orbit__node .icon { width: 17px; height: 17px; }
+  .hero-deck { height: 380px; }
 }
 
 @media (max-width: 620px) {
   .hero { padding-block: var(--sp-7) var(--sp-9); }
+  .hero-deck { height: 330px; }
+  .deck-card { width: 224px; padding: var(--sp-5) var(--sp-4) var(--sp-4); }
+  .deck-card--0, .deck-card--1 { width: 132px; }
+  .deck-card--0 { --dx: -104px; } .deck-card--1 { --dx: 104px; }
+  .deck-card .medal { width: 92px; height: 92px; }
   .hero-actions .btn { width: 100%; }
   .finder { padding: var(--sp-6) var(--sp-5); }
   .finder__chips { justify-content: stretch; }

@@ -63,6 +63,7 @@
 /* Hikâyeli açılış: sayaç biter, halka bir kez atar, bant adı oturur. */
 .ring { transform-origin: 50% 50%; }
 .ring.is-beat { animation: beat .75s var(--ease-out); }
+@keyframes beat { 0%, 100% { transform: scale(1); } 28% { transform: scale(1.06); } 52% { transform: scale(.985); } 74% { transform: scale(1.02); } }
 @media (prefers-reduced-motion: no-preference) {
   .score.is-anim #result-title,
   .score.is-anim .band-chip { animation: fadeUp var(--dur-3) var(--ease-out) .95s both; }
@@ -441,3 +442,28 @@
 /* ---------- KANIT PANELİ ---------- */
 .panel--evidence .basis { margin-bottom: var(--sp-4); }
 .panel--evidence .refs__title { margin-top: var(--sp-5); }
+
+
+/* ---------- KİŞİSEL KATMAN (alt test raporları) ---------- */
+.pattern {
+  margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
+  background: var(--bg-sunken); border: 1px solid var(--border-soft);
+  font-size: var(--step--1); font-weight: 600; color: var(--fg); line-height: var(--lh-normal);
+}
+.panel--profile { border-color: color-mix(in srgb, #6d28d9 30%, var(--border-soft)); }
+.profile-notes { margin: var(--sp-3) 0 0; padding-left: 1.1em; display: grid; gap: var(--sp-2); font-size: var(--step--1); color: var(--fg-muted); line-height: var(--lh-normal); }
+
+.panel--code {
+  position: relative; overflow: hidden; color: #fff; border: 0;
+  background: linear-gradient(130deg, #1e1b4b, #4c1d95 55%, #831843);
+}
+.panel--code > h2 { color: #fff; padding-right: 64px; }
+.panel--code > h2 + p, .panel--code p { color: rgba(255, 255, 255, .82); font-size: var(--step--1); margin-bottom: var(--sp-5); padding-right: 56px; line-height: var(--lh-normal); }
+.panel--code .btn--primary { background: #fff; color: #312e81; box-shadow: none; }
+/* Beş sütunun renk çarkı — ShenCode'un küçük imzası. */
+.code-cta__mark {
+  position: absolute; top: var(--sp-6); right: var(--sp-6); width: 48px; height: 48px; border-radius: 50%;
+  background: conic-gradient(#4f46e5, #ea580c, #16a34a, #0891b2, #db2777, #4f46e5);
+  -webkit-mask: radial-gradient(circle, transparent 13px, #000 14px);
+  mask: radial-gradient(circle, transparent 13px, #000 14px);
+}

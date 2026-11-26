@@ -1,8 +1,10 @@
 User-agent: *
 Allow: /
-Disallow: /quiz.html
-Disallow: /result.html
-Disallow: /tr/test.html
-Disallow: /tr/sonuc.html
+Disallow: /quiz/
+Disallow: /result/
+Disallow: /shencode/result/
+Disallow: /tr/test/
+Disallow: /tr/sonuc/
+Disallow: /tr/shencode/sonuc/
 
 Sitemap: https://shentechin.com/sitemap.xml

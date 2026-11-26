@@ -23,15 +23,17 @@ Faydalı adres parametreleri:
 |---|---|
 | `?theme=dark` / `?theme=light` | Temayı zorlar (paylaşım ve test için) |
 | `?stdebug=1` | Olay katmanını konsola yazar |
-| `quiz.html?type=sleep` | 25 soruluk tam sürüm (varsayılan) |
-| `quiz.html?type=sleep&mode=quick` | 10 soruluk kısa sürüm |
-| `result.html#r=sleep.f.<25 karakter>` | Hazır bir rapor açar |
+| `/quiz/?type=sleep` | 25 soruluk tam sürüm (varsayılan) |
+| `/quiz/?type=sleep&mode=quick` | 10 soruluk kısa sürüm |
+| `/quiz/?type=shencode` / `&mode=deep` | ShenCode: 25 / 100 soru |
+| `/result/#r=sleep.f.<25 karakter>` | Hazır bir rapor açar |
+| `/shencode/result/#c=d.<100 karakter>` | Hazır bir ShenCode raporu açar |
 
 ## Günlük iş akışı
 
 ```bash
 node tools/build.mjs          # bütün sayfaları üret   (~1 sn)
-node --test tools/check.mjs   # 53 doğrulama testi     (~1 sn)
+node --test tools/check.mjs   # 63 doğrulama testi     (~2 sn)
 node tools/visual.mjs --smoke # gerçek tarayıcıda duman testi (~40 sn)
 ```
 
@@ -49,6 +51,9 @@ için HTML dosyaları elle değil bir üreticiyle yazılıyor.
 | `tools/build.mjs` | Sayfa şablonları ve hangi sayfanın üretileceği |
 | `tools/shell.mjs` | Ortak `<head>`, nav, alt bilgi, meta/OG/JSON-LD |
 | `tools/i18n.mjs` | Bütün arayüz metinleri (EN + TR) |
+| `tools/content-shencode.mjs` | **ShenCode (ana test): 100 soru, 5 sütun × 4 alt boyut, 25 kahraman, döngüler, kaynaklar** |
+| `tools/lib/shencode.mjs` | ShenCode puanlama/atama (code.js'in eşi; check.mjs ikisini karşılaştırır) |
+| `tools/shencode-art.mjs` | Kahraman madalyonu ve beşgen çizimi |
 | `tools/content-questions.mjs` | **9 testin 25'er sorusu — tek doğruluk kaynağı** |
 | `tools/content-science.mjs` | **Alan analizleri, soru başına eylem, uyarı kuralları, kaynaklar** |
 | `tools/content-tests.mjs` | 9 test tanıtım sayfasının iki dilli metni |
@@ -76,8 +81,8 @@ siler — `check.mjs` bunu ayrıca bir hata olarak bildirir.
 yoktur. Her sayfa tek dilde, hazır metinle diske yazılır:
 
 ```
-İngilizce   /                  /about.html      /tests/sleep/
-Türkçe      /tr/               /tr/hakkinda.html /tr/testler/uyku/
+İngilizce   /                  /about/          /tests/sleep/      /shencode/
+Türkçe      /tr/               /tr/hakkinda/    /tr/testler/uyku/  /tr/shencode/
 ```
 
 Böylece arama motoru Türkçe içeriği görür, ilk boyamadan önce çalışan
@@ -298,3 +303,10 @@ olarak hiçbir yere göndermez.** Bir izleyici eklerseniz
 `info@shentechin.com` adresi iki yerde geçiyor — çalışan bir adresle
 değiştirin: `assets/js/result.js` (`CONTACT`) ve `tools/content-legal.mjs`
 (`CONTACT`).
+
+## Adresler (2026-11-26)
+
+Bütün sayfalar dizin adresiyle yayınlanır (`/about/`, `/tr/yazilar/`).
+Eski `.html` adresleri (`tools/lib/routes.mjs` → `LEGACY`) silinmez: canonical
++ anında yönlendirme taşıyan küçük sayfalar olarak kalır, sorgu ve `#` korunur
+(paylaşılmış sonuç bağlantıları cevapları `#` içinde taşır).

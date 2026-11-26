@@ -9,18 +9,26 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/insights.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/insights.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/yazilar.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/insights.html"/>
+    <loc>https://shentechin.com/shencode/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/shencode/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/shencode/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/shencode/"/>
+    <lastmod>2026-11-26</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://shentechin.com/insights/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/insights/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/yazilar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/insights/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/about.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/about.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/hakkinda.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/about.html"/>
+    <loc>https://shentechin.com/about/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/about/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/hakkinda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/about/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.6</priority>
   </url>
@@ -129,26 +137,26 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/disclaimer.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/disclaimer.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/tibbi-uyari.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/disclaimer.html"/>
+    <loc>https://shentechin.com/disclaimer/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/disclaimer/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/tibbi-uyari/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/disclaimer/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/privacy.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/gizlilik.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/privacy.html"/>
+    <loc>https://shentechin.com/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/gizlilik/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/privacy/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/terms.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/kullanim-kosullari.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/terms.html"/>
+    <loc>https://shentechin.com/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/terms/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/kullanim-kosullari/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/terms/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.3</priority>
   </url>
@@ -161,18 +169,26 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/tr/yazilar.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/insights.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/yazilar.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/insights.html"/>
+    <loc>https://shentechin.com/tr/shencode/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/shencode/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/shencode/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/shencode/"/>
+    <lastmod>2026-11-26</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://shentechin.com/tr/yazilar/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/insights/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/yazilar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/insights/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/tr/hakkinda.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/about.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/hakkinda.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/about.html"/>
+    <loc>https://shentechin.com/tr/hakkinda/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/about/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/hakkinda/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/about/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.6</priority>
   </url>
@@ -281,26 +297,26 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/tr/tibbi-uyari.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/disclaimer.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/tibbi-uyari.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/disclaimer.html"/>
+    <loc>https://shentechin.com/tr/tibbi-uyari/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/disclaimer/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/tibbi-uyari/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/disclaimer/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/tr/gizlilik.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/gizlilik.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/privacy.html"/>
+    <loc>https://shentechin.com/tr/gizlilik/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/gizlilik/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/privacy/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://shentechin.com/tr/kullanim-kosullari.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/terms.html"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/kullanim-kosullari.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/terms.html"/>
+    <loc>https://shentechin.com/tr/kullanim-kosullari/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shentechin.com/terms/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://shentechin.com/tr/kullanim-kosullari/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shentechin.com/terms/"/>
     <lastmod>2026-08-24</lastmod>
     <priority>0.3</priority>
   </url>

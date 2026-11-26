@@ -11,12 +11,17 @@
      görünmüyor.
    - Cevaplar sonuç sayfasına da taşınıyor (kırılım ekranı için).
    - Ekran okuyucu için canlı bölge duyurusu.
+   - ShenCode (ana test): 25 soruluk temel ve 100 soruluk derin sürüm
+     (data.modes), test öncesi isteğe bağlı profil adımı (boy, kilo,
+     bel, yaş, sigara, kronotip — yalnızca localStorage) ve ayrı sonuç
+     sayfası.
 */
 (function (w, d) {
   'use strict';
 
   var T = w.T || {};
-  var TYPES = ['sleep', 'skin', 'diet', 'stress', 'heart', 'focus', 'fitness', 'immunity', 'tech'];
+  var TYPES = ['sleep', 'skin', 'diet', 'stress', 'heart', 'focus', 'fitness', 'immunity', 'tech', 'shencode'];
+  var PROFILE_KEY = 'stq:profile';
   var MAX = 10;
   /* Soru başına saniye — 25 soruluk sürümde "yaklaşık 6 dakika" derken
      dayandığımız sayı bu. Metinleri değiştirirseniz bunu da değiştirin. */
@@ -28,7 +33,9 @@
     dir: 1, auto: true,
     /* advancing: otomatik ilerleme zamanlayıcısı kurulu; busy: bölüm arası
        ekranı açık; breaks: hangi alanın arası gösterildi. */
-    advancing: false, busy: false, breaks: {}
+    advancing: false, busy: false, breaks: {},
+    /* t0: ilk sorunun gösterildiği an — cevaplama hızını rapora taşır */
+    t0: 0
   };
   var CODE = '123456789a';
   var reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -337,7 +344,20 @@
     else go(1);
   }
 
+  function finishCode() {
+    var answers = state.indices.map(function (qi, i) { return [qi, state.answers[i]]; });
+    try {
+      w.localStorage.setItem('stq:code', JSON.stringify({
+        v: 1, mode: state.mode, at: Date.now(), answers: answers,
+        secs: state.t0 ? Math.round((Date.now() - state.t0) / 1000) : 0
+      }));
+    } catch (e) {}
+    clearSaved();
+    w.location.href = (w.CODE_RESULT_URL || '/shencode/result/');
+  }
+
   function finish() {
+    if (state.type === 'shencode') { finishCode(); return; }
     var pct = percent();
     var answers = state.indices.map(function (qi, i) { return [qi, state.answers[i]]; });
     var at = Date.now();
@@ -425,8 +445,75 @@
       state.pos = Math.min(Math.max(resume.pos | 0, 0), state.indices.length - 1);
     }
     el.resume.classList.remove('is-on');
+    if (el.intake) el.intake.hidden = true;
     el.main.hidden = false;
+    if (!state.t0) state.t0 = Date.now();
     render();
+  }
+
+  /* ---------- profil adımı (yalnızca ShenCode) ----------
+     Boş ya da aralık dışı alanlar sessizce atılır: hiçbiri zorunlu değil.
+     Aynı mantığın eşi code.js'te (sonuç sayfasında düzenleme). */
+
+  var RANGES = { age: [12, 110], height: [120, 230], weight: [30, 300], waist: [40, 200] };
+
+  function readProfile() {
+    try { return JSON.parse(w.localStorage.getItem(PROFILE_KEY)) || null; } catch (e) { return null; }
+  }
+
+  function bmiOf(p) {
+    return p && p.height && p.weight ? p.weight / Math.pow(p.height / 100, 2) : 0;
+  }
+
+  function formToProfile(form) {
+    var p = { at: Date.now() };
+    Object.keys(RANGES).forEach(function (k) {
+      var v = parseFloat(String(form.elements[k].value).replace(',', '.'));
+      if (isFinite(v) && v >= RANGES[k][0] && v <= RANGES[k][1]) p[k] = Math.round(v * 10) / 10;
+    });
+    ['smoke', 'chrono'].forEach(function (k) {
+      var on = form.querySelector('input[name="' + k + '"]:checked');
+      if (on) p[k] = on.value;
+    });
+    return p;
+  }
+
+  function fillForm(form, p) {
+    if (!p) return;
+    Object.keys(RANGES).forEach(function (k) { if (p[k]) form.elements[k].value = p[k]; });
+    ['smoke', 'chrono'].forEach(function (k) {
+      var r = p[k] && form.querySelector('input[name="' + k + '"][value="' + p[k] + '"]');
+      if (r) r.checked = true;
+    });
+  }
+
+  function liveBmi(form) {
+    var out = form.querySelector('[data-bmi]');
+    if (!out) return;
+    var b = bmiOf(formToProfile(form));
+    out.textContent = b ? fmt('intake_bmi', { n: b.toFixed(1).replace('.', lang() === 'tr' ? ',' : '.') }) : '';
+  }
+
+  function showIntake(then) {
+    var stage = el.intake, form = stage.querySelector('form');
+    fillForm(form, readProfile());
+    liveBmi(form);
+    el.main.hidden = true;
+    stage.hidden = false;
+    form.addEventListener('input', function () { liveBmi(form); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      try { w.localStorage.setItem(PROFILE_KEY, JSON.stringify(formToProfile(form))); } catch (x) {}
+      then();
+    });
+    stage.querySelector('[data-intake-skip]').addEventListener('click', function () {
+      /* Atlandıysa bir daha sorma; sonuç sayfasından eklenebilir. */
+      var p = readProfile() || { at: Date.now(), skipped: true };
+      try { w.localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (x) {}
+      then();
+    });
+    var first = form.querySelector('input');
+    if (first) first.focus();
   }
 
   function boot() {
@@ -435,6 +522,7 @@
     state.type = TYPES.indexOf(t) === -1 ? 'sleep' : t;
     /* Varsayılan 25 soruluk tam sürüm; kısa sürüm ancak açıkça istenirse. */
     state.mode = params.get('mode') === 'quick' ? 'quick' : 'full';
+    if (state.type === 'shencode') state.mode = params.get('mode') === 'deep' ? 'deep' : 'full';
 
     try { state.auto = w.localStorage.getItem('stq:auto') !== '0'; } catch (e) {}
     /* Testin rengi bütün ekrana: ilerleme, soru numarası, ölçek. */
@@ -463,6 +551,7 @@
     el.hint = d.querySelector('.scale-hint');
     el.brk = d.querySelector('.qbreak');
     el.shape = d.querySelector('.shape__poly');
+    el.intake = d.querySelector('.intake-stage');
 
     if (!el.question || !el.scale) return;
     if (el.autoBox) el.autoBox.checked = state.auto;
@@ -470,11 +559,15 @@
     loadData(state.type, function (data) {
       if (!data || data.id !== state.type) { showFatal(); return; }
       state.data = data;
-      state.indices = state.mode === 'quick'
-        ? data.quick.slice()
-        : data.q.en.map(function (_, i) { return i; });
+      state.indices = data.modes && data.modes[state.mode]
+        ? data.modes[state.mode].slice()
+        : state.mode === 'quick'
+          ? data.quick.slice()
+          : data.q.en.map(function (_, i) { return i; });
       state.answers = state.indices.map(function () { return null; });
-      if (el.mode && T['quiz_mode_' + state.mode]) el.mode.textContent = T['quiz_mode_' + state.mode];
+      var modeKey = state.type === 'shencode' ? (state.mode === 'deep' ? 'deep' : 'core') : state.mode;
+      if (el.mode && T['quiz_mode_' + modeKey]) el.mode.textContent = T['quiz_mode_' + modeKey];
+      if (el.track) el.track.setAttribute('aria-valuemax', String(state.indices.length));
 
       wire();
 
@@ -484,6 +577,8 @@
         el.main.hidden = true;
         el.resume.querySelector('[data-resume-yes]').addEventListener('click', function () { start(saved); });
         el.resume.querySelector('[data-resume-no]').addEventListener('click', function () { clearSaved(); start(null); });
+      } else if (state.type === 'shencode' && el.intake && !readProfile()) {
+        showIntake(function () { start(null); });
       } else {
         start(null);
       }

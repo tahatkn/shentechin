@@ -155,7 +155,7 @@ export const LEGAL = [
     body:`<p>By using shentechin.com you agree to these terms. If you do not agree with them, please do not use the site.</p>
 
 <h2>1. What this service is</h2>
-<p>ShenTechin MED provides free, educational self-assessment questionnaires and written articles about everyday health habits. It is an information service. It is not a healthcare service, it does not provide medical advice or treatment, and using it creates no doctor–patient relationship. Please read the <a href="disclaimer.html">medical disclaimer</a>, which forms part of these terms.</p>
+<p>ShenTechin MED provides free, educational self-assessment questionnaires and written articles about everyday health habits. It is an information service. It is not a healthcare service, it does not provide medical advice or treatment, and using it creates no doctor–patient relationship. Please read the <a href="%disclaimer%">medical disclaimer</a>, which forms part of these terms.</p>
 
 <h2>2. Acceptable use</h2>
 <p>You may read, use and share the content for your own personal, non-commercial purposes. You may not:</p>
@@ -191,7 +191,7 @@ export const LEGAL = [
     body:`<p>shentechin.com adresini kullanarak bu koşulları kabul etmiş olursunuz. Koşulları kabul etmiyorsanız lütfen siteyi kullanmayın.</p>
 
 <h2>1. Bu hizmet nedir</h2>
-<p>ShenTechin MED, gündelik sağlık alışkanlıkları üzerine ücretsiz ve eğitim amaçlı öz-değerlendirme anketleri ile yazılar sunar. Bir bilgilendirme hizmetidir. Sağlık hizmeti değildir, tıbbi tavsiye veya tedavi sağlamaz ve kullanımı hekim–hasta ilişkisi doğurmaz. Bu koşulların bir parçasını oluşturan <a href="disclaimer.html">tıbbi uyarıyı</a> lütfen okuyun.</p>
+<p>ShenTechin MED, gündelik sağlık alışkanlıkları üzerine ücretsiz ve eğitim amaçlı öz-değerlendirme anketleri ile yazılar sunar. Bir bilgilendirme hizmetidir. Sağlık hizmeti değildir, tıbbi tavsiye veya tedavi sağlamaz ve kullanımı hekim–hasta ilişkisi doğurmaz. Bu koşulların bir parçasını oluşturan <a href="%disclaimer%">tıbbi uyarıyı</a> lütfen okuyun.</p>
 
 <h2>2. Kabul edilebilir kullanım</h2>
 <p>İçeriği kendi kişisel ve ticari olmayan amaçlarınız için okuyabilir, kullanabilir ve paylaşabilirsiniz. Şunları yapamazsınız:</p>

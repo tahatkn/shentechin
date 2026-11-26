@@ -83,7 +83,11 @@
 .prose ul, .prose ol { margin: 0 0 var(--sp-6); padding-left: var(--sp-6); }
 .prose li { margin-bottom: var(--sp-3); }
 .prose li::marker { color: var(--brand); }
-.prose a { color: var(--brand); text-underline-offset: 3px; }
+/* Yalnızca metin içi bağlantılar. Düğme ve kart bağlantıları kendi
+   rengini taşır: önceden bu kural (özgüllüğü .btn--primary'den yüksek)
+   koyu CTA kutusundaki düğmenin yazısını maviye boyuyor, mavi zemin
+   üzerinde okunmaz yapıyordu. */
+.prose a:not([class]) { color: var(--brand); text-underline-offset: 3px; }
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-9) 0; }
 .prose blockquote {
   margin: var(--sp-7) 0; padding-left: var(--sp-6);
@@ -134,6 +138,7 @@
 }
 .doc-cta h2 { color: inherit; font-size: var(--step-2); margin-bottom: var(--sp-3); }
 .doc-cta p { color: inherit; opacity: .8; margin-bottom: var(--sp-6); font-size: var(--step--1); }
+.doc-cta__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; }
 
 .next-article {
   max-width: var(--measure); margin: var(--sp-8) 0 var(--sp-11);
@@ -304,18 +309,7 @@
     position: static; order: -1;
     max-width: var(--measure);
   }
-  /* Koyu temada ters çevrilmiş (parlak beyaz) bir şerit çok bağırıyor;
-   orada yükseltilmiş yüzey kullan. */
-:root[data-theme='dark'] .stats-bar {
-  background: var(--bg-elev); color: var(--fg);
-  border: 1px solid var(--border);
-}
-:root[data-theme='dark'] .doc-cta {
-  background: var(--bg-elev); color: var(--fg);
-  border: 1px solid var(--border);
-}
-
-.about-grid { grid-template-columns: 1fr; gap: var(--sp-7); }
+  .about-grid { grid-template-columns: 1fr; gap: var(--sp-7); }
   .method-card { position: static; }
 }
 
