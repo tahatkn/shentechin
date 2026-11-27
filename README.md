@@ -28,6 +28,7 @@ Faydalı adres parametreleri:
 | `/quiz/?type=shencode` / `&mode=deep` | ShenCode: 25 / 100 soru |
 | `/result/#r=sleep.f.<25 karakter>` | Hazır bir rapor açar |
 | `/shencode/result/#c=d.<100 karakter>` | Hazır bir ShenCode raporu açar |
+| `/shencode/<kahraman>/` · `/tr/shencode/<slug>/` | Kahraman sayfası (25 × 2 dil). Sonuç paylaşımı buraya yapılır; `#c=...` eki sonuç ekranına yönlendirir, böylece bağlantı önizlemesinde kahramanın kendi görseli çıkar |
 
 ## Günlük iş akışı
 
@@ -228,6 +229,10 @@ node tools/og.mjs      # ImageMagick + tools/fonts/*.ttf gerektirir
 node tools/build.mjs   # sayfalar üretilen görselleri kullanmaya başlar
 ```
 
+ShenCode tanıtım sayfası ve 25 kahramanın görselleri madalyon degradesi
+yüzünden ImageMagick yerine makinedeki Chrome ile HTML'den çekilir
+(Chrome yoksa bu kısım atlanır, sayfalar varsayılan görsele düşer).
+
 ## Tema
 
 Açık/koyu seçimi `<html data-theme>` ile yapılır. Sıra:
@@ -275,9 +280,10 @@ Performans bütçesi (aşılırsa test kırmızı olur):
 
 ```bash
 node tools/visual.mjs --smoke    # yalnızca DOM denetimleri (hızlı)
-node tools/visual.mjs            # 80 referansla piksel karşılaştırması
+node tools/visual.mjs            # 120 referansla piksel karşılaştırması
 node tools/visual.mjs --update   # referansları yenile
 node tools/visual.mjs --only=report,quiz
+node tools/visual.mjs --audit    # karşılaştırmasız, sayfaların TAMAMI → tools/.visual/audit/
 ```
 
 Playwright kurmaz; makinede zaten yüklü olan Chrome'u headless çağırır ve

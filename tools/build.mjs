@@ -25,7 +25,7 @@ import { SCIENCE } from './content-science.mjs';
 import { serviceWorker, manifest } from './sw.mjs';
 import { PILLARS, PILLAR_KEYS, FACETS, HEROES, REFS as CODE_REFS, BASIS as CODE_BASIS, LANDING } from './content-shencode.mjs';
 import { bankFile, textPayload } from './lib/shencode.mjs';
-import { medal, pentagon, PILLAR_HEX } from './shencode-art.mjs';
+import { medal, pentagon, PILLAR_HEX, heroColours } from './shencode-art.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const written = [];
@@ -248,12 +248,140 @@ function heroCard(h, lang) {
 <h3 class="hcard__name">${h[lang].name}</h3>
 <p class="hcard__tag">${h[lang].tagline}</p>
 <div class="hcard__chips">${chips}</div>
-<details class="hcard__more">
-<summary>${lang === 'tr' ? 'Profili oku' : 'Read the profile'}</summary>
-<p>${h[lang].desc}</p>
-<p class="hcard__quest"><strong>${t(lang, 'sc_quest')}:</strong> ${h[lang].quest}</p>
-</details>
+<a class="hcard__link" href="${url('hero', lang, h.id)}">${t(lang, 'hp_read')} ${icon('arrow-right')}</a>
 </article>`;
+}
+
+/* ---------- Kahraman sayfası (/shencode/<kimlik>/) ----------
+   Her kahramanın kendi dizinlenebilir sayfası: kim olduğu, onu neyin
+   belirlediği, tipik profil şekli, iki sütunun anlamı, akraba
+   kahramanlar. Sonuç paylaşımı da bu adrese yapılır (#c=... eki
+   sonuç ekranına yönlendirir), böylece bağlantı önizlemesi kahramanın
+   kendi görselini gösterir. */
+
+const FLAT_LEVELS = HEROES.filter((h) => !h.strong).map((h) => h.level).sort((a, b) => b - a);
+
+function flatRange(h, lang) {
+  const i = FLAT_LEVELS.indexOf(h.level);
+  if (i === 0) return t(lang, 'hp_range_top').replace('{a}', h.level);
+  if (h.level === 0) return t(lang, 'hp_range_low').replace('{b}', FLAT_LEVELS[i - 1]);
+  return t(lang, 'hp_range_mid').replace('{a}', h.level).replace('{b}', FLAT_LEVELS[i - 1] - 1);
+}
+
+function sampleShape(h) {
+  if (!h.strong) {
+    const base = Math.max(18, Math.min(88, h.level + 7));
+    return Object.fromEntries(PILLAR_KEYS.map((k, i) => [k, base + [3, -2, 4, -4, 1][i]]));
+  }
+  return Object.fromEntries(PILLAR_KEYS.map((k, i) => [k, k === h.strong ? 84 : k === h.weak ? 32 : 56 + (i % 2 ? 4 : -3)]));
+}
+
+function miniHero(h, lang, note = '') {
+  return `<a class="hmini" href="${url('hero', lang, h.id)}">
+${medal(h, { size: 64 })}
+<span><strong>${h[lang].name}</strong><small>${note || h[lang].tagline}</small></span>
+</a>`;
+}
+
+function heroPageMain(h, lang) {
+  const L = LANDING[lang];
+  const x = h[lang];
+  const fill = (k, vars) => Object.entries(vars).reduce((a, [n, v]) => a.replaceAll(`{${n}}`, v), t(lang, k));
+  const start = `${url('quiz', lang)}?type=shencode&amp;mode=full`;
+  const chips = h.strong
+    ? `<span class="hchip" style="--c:${PILLAR_HEX[h.strong]}"><i></i>${L.chip_strong}: ${pillarName(h.strong, lang)}</span>
+<span class="hchip hchip--weak" style="--c:${PILLAR_HEX[h.weak]}"><i></i>${L.chip_weak}: ${pillarName(h.weak, lang)}</span>`
+    : `<span class="hchip hchip--flat">${h.level ? L.chip_flat.replace('{n}', h.level) : L.chip_flat_low}</span>`;
+
+  const shape = h.strong
+    ? fill('hp_shape_pair', { name: x.name, strong: pillarName(h.strong, lang), weak: pillarName(h.weak, lang) })
+    : fill('hp_shape_flat', { name: x.name, range: flatRange(h, lang) });
+
+  const pillarBox = (k, role) => {
+    const p = PILLARS[k][lang];
+    const tests = PILLARS[k].tests.map((id) => `<a href="${url('test', lang, id)}">${byId[id][lang].name}</a>`).join(' · ');
+    return `<article class="hp-pillar hp-pillar--${role}" style="--c:${PILLAR_HEX[k]}">
+<span class="hp-pillar__icon">${icon(PILLARS[k].icon)}</span>
+<span class="hp-pillar__role">${t(lang, role === 'strong' ? 'hp_strong' : 'hp_weak')}</span>
+<h3>${p.name}</h3>
+<p class="hp-pillar__what">${p.what}</p>
+<p>${role === 'strong' ? p.high : p.low}</p>
+<p class="hp-pillar__tests">${icon('arrow-right')} ${fill('hp_tests', { p: p.name })}: ${tests}</p>
+</article>`;
+  };
+
+  let related = '';
+  if (h.strong) {
+    const mirror = HEROES.find((o) => o.strong === h.weak && o.weak === h.strong);
+    const sameStrong = HEROES.filter((o) => o.strong === h.strong && o.id !== h.id);
+    const sameWeak = HEROES.filter((o) => o.weak === h.weak && o.id !== h.id);
+    related = `${mirror ? `<div class="hp-rel"><h3>${t(lang, 'hp_mirror')}</h3><p>${t(lang, 'hp_mirror_desc')}</p><div class="hp-rel__list">${miniHero(mirror, lang)}</div></div>` : ''}
+<div class="hp-rel"><h3>${fill('hp_same_strong', { p: pillarName(h.strong, lang) })}</h3><div class="hp-rel__list">${sameStrong.map((o) => miniHero(o, lang, `${L.chip_weak}: ${pillarName(o.weak, lang)}`)).join('')}</div></div>
+<div class="hp-rel"><h3>${fill('hp_same_weak', { p: pillarName(h.weak, lang) })}</h3><div class="hp-rel__list">${sameWeak.map((o) => miniHero(o, lang, `${L.chip_strong}: ${pillarName(o.strong, lang)}`)).join('')}</div></div>`;
+  } else {
+    related = `<div class="hp-rel"><h3>${t(lang, 'hp_flat_others')}</h3><div class="hp-rel__list">${HEROES.filter((o) => !o.strong && o.id !== h.id).map((o) => miniHero(o, lang)).join('')}</div></div>`;
+  }
+
+  const [ca, cb] = heroColours(h);
+  return `<header class="hp-hero" style="--ca:${ca};--cb:${cb}">
+<div class="wrap hp-hero__inner">
+<div class="hp-hero__medal">${medal(h, { size: 220, label: x.name })}</div>
+<div class="hp-hero__copy">
+<nav class="hp-crumb" aria-label="breadcrumb"><a href="${url('shencode', lang)}">ShenCode</a><span aria-hidden="true">/</span><a href="${url('shencode', lang)}#heroes">${t(lang, 'hp_all')}</a></nav>
+<span class="hero-kicker">${icon('sparkles')} ${t(lang, 'hp_kicker')}</span>
+<h1>${x.name}</h1>
+<p class="hp-hero__tag">${x.tagline}</p>
+<div class="hcard__chips">${chips}</div>
+<p class="hp-mine" data-hero-mine="${h.id}" hidden>${icon('check')} ${t(lang, 'hp_mine')} <a href="${url('codeResult', lang)}">${t(lang, 'res_code_open')}</a></p>
+</div>
+</div>
+</header>
+
+<main id="main" class="code-page hero-page" style="--ca:${ca};--cb:${cb}">
+<section class="code-sec">
+<div class="wrap hp-grid">
+<div class="hp-main">
+<h2 class="code-sec__title">${fill('hp_who', { name: x.name })}</h2>
+<p class="hp-lede">${x.desc}</p>
+<div class="traits">
+<div class="traits__col"><h3>${icon('sparkles')} ${t(lang, 'sc_powers')}</h3><ul>${x.powers.map((v) => `<li>${v}</li>`).join('')}</ul></div>
+<div class="traits__col traits__col--watch"><h3>${icon('alert-triangle')} ${t(lang, 'sc_watch')}</h3><ul>${x.watch.map((v) => `<li>${v}</li>`).join('')}</ul></div>
+</div>
+<div class="quest"><span class="quest__icon">${icon('target')}</span><div><strong>${t(lang, 'sc_quest')}</strong><p>${x.quest}</p></div></div>
+</div>
+<aside class="hp-side">
+<h2 class="hp-side__title">${t(lang, 'hp_shape')}</h2>
+<figure class="hp-shape">
+${pentagon(sampleShape(h), { size: 280, cls: 'hp-shape__penta', labels: Object.fromEntries(PILLAR_KEYS.map((k) => [k, pillarName(k, lang)])) })}
+<figcaption>${t(lang, 'hp_sample')}</figcaption>
+</figure>
+<p class="hp-shape__text">${shape}</p>
+</aside>
+</div>
+</section>
+
+${h.strong ? `<section class="code-sec">
+<div class="wrap hp-pillars">
+${pillarBox(h.strong, 'strong')}
+${pillarBox(h.weak, 'weak')}
+</div>
+</section>` : ''}
+
+<section class="code-sec code-sec--heroes">
+<div class="wrap hp-related">
+${related}
+<div class="callout callout--warn"><p>${t(lang, 'hp_note')} ${t(lang, 'test_warn')}</p></div>
+</div>
+</section>
+
+<section class="code-final">
+<div class="wrap">
+<h2>${t(lang, 'hp_cta_title')}</h2>
+<p>${L.final_desc}</p>
+<a class="btn btn--primary btn--lg" href="${start}">${L.btn_core} ${icon('arrow-right')}</a>
+</div>
+</section>
+</main>`;
 }
 
 function codeLandingMain(lang) {
@@ -488,6 +616,19 @@ ${icon('info')} <span>${t(lang, 'sc_shared_note')}</span>
 </div>
 </section>
 
+<section class="panel cpanel no-print" id="prog-panel" hidden>
+<h2>${icon('trending-up')} ${t(lang, 'sc_prog_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_prog_desc')}</p>
+<div class="prog" id="prog"></div>
+</section>
+
+<section class="panel cpanel" id="cons-panel" hidden>
+<h2>${icon('refresh')} ${t(lang, 'sc_cons_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_cons_desc')}</p>
+<ul class="cons" id="cons"></ul>
+<p class="cons__tip">${icon('info')} ${t(lang, 'sc_cons_tip')}</p>
+</section>
+
 <section class="panel cpanel" id="lever-panel">
 <h2>${icon('trending-up')} ${t(lang, 'sc_lever_title')}</h2>
 <div class="lever" id="lever"></div>
@@ -503,6 +644,25 @@ ${icon('info')} <span>${t(lang, 'sc_shared_note')}</span>
 <h2>${icon('list-checks')} ${t(lang, 'sc_plan_title')}</h2>
 <p class="cpanel__desc">${t(lang, 'sc_plan_desc')}</p>
 <ol class="plan" id="code-plan"></ol>
+</section>
+
+<section class="panel cpanel" id="quest-panel" hidden>
+<h2>${icon('calendar')} ${t(lang, 'sc_quest_title')}</h2>
+<p class="cpanel__desc">${t(lang, 'sc_quest_desc')}</p>
+<div class="tracker qcard" id="quest-card">
+<div class="qcard__head"><span class="qcard__medal" id="quest-medal"></span><div><span class="qcard__brand">ShenCode · ${lang === 'tr' ? '14 gün' : '14 days'}</span><strong id="quest-hero"></strong></div></div>
+<p class="tracker__step"><span>${t(lang, 'sc_quest_label')}</span> <strong id="quest-step"></strong></p>
+<p class="qcard__plan" id="quest-plan"></p>
+<div class="tracker__grid" id="quest-grid"></div>
+<p class="qcard__done" id="quest-done" hidden>${icon('check')} ${t(lang, 'sc_quest_done')}</p>
+<div class="tracker__foot">
+<span><span class="tracker__count tnum" id="quest-count"></span> <span class="qcard__since" id="quest-since"></span></span>
+<span class="qcard__btns no-print">
+<button type="button" class="btn btn--quiet btn--sm" id="quest-reset">${icon('refresh')} ${t(lang, 'sc_quest_reset')}</button>
+<button type="button" class="btn btn--quiet btn--sm" id="quest-print">${icon('printer')} ${t(lang, 'res_track_print')}</button>
+</span>
+</div>
+</div>
 </section>
 
 <section class="panel panel--flag" id="code-flags-panel" hidden>
@@ -1133,12 +1293,36 @@ for (const lang of LANGS) {
     ]
   }));
 
+  /* --- ShenCode kahraman sayfaları --- */
+  for (const h of HEROES) {
+    writePage(filePath('hero', lang, h.id), page({
+      kind: 'hero', lang, slug: h.id, active: 'code',
+      title: t(lang, 'hp_doc_title').replace('{name}', h[lang].name),
+      desc: t(lang, 'hp_doc_desc').replaceAll('{name}', h[lang].name).replace('{tagline}', h[lang].tagline),
+      ogImage: ogFor(`hero-${h.id}`, lang),
+      css: ['code.css', 'hero.css'], main: heroPageMain(h, lang),
+      scripts: ['gallery.js'],
+      /* Paylaşılmış sonuç bağlantısı (#c=...) → sonuç ekranı. */
+      inlineJs: `if(/^#c=/.test(location.hash))location.replace(${JSON.stringify(url('codeResult', lang))}+location.hash);`,
+      breadcrumb: [
+        { name: 'ShenTechin MED', url: absUrl('home', lang) },
+        { name: 'ShenCode', url: absUrl('shencode', lang) },
+        { name: h[lang].name }
+      ]
+    }));
+  }
+
   /* --- ShenCode sonuç --- */
   writePage(filePath('codeResult', lang), page({
     kind: 'codeResult', lang, noindex: true, active: 'code',
     title: t(lang, 'sc_doc_title'), desc: t(lang, 'sc_doc_desc'),
     css: ['result.css', 'code-result.css', 'intake.css'], scripts: ['code.js'],
-    inlineJs: runtime(lang, RUNTIME_KEYS.code, { CODE_PAGE_URL: url('shencode', lang) }),
+    inlineJs: runtime(lang, RUNTIME_KEYS.code, {
+      CODE_PAGE_URL: url('shencode', lang),
+      /* Çapraz tutarlılık: alt test → karşılık gelen sütun (+ adı). */
+      CONS_TESTS: Object.fromEntries(Object.entries({ sleep: 'rest', fitness: 'move', heart: 'move', diet: 'fuel', stress: 'mind', focus: 'mind', tech: 'mind' })
+        .map(([id, p]) => [id, { p, n: byId[id][lang].name }]))
+    }),
     main: codeResultMain(lang)
   }));
 
@@ -1283,7 +1467,7 @@ for (const id of TEST_IDS) {
 write('assets/js/data/shencode.js', bankFile());
 for (const lang of LANGS) {
   write(`assets/js/results/shencode.${lang}.js`, `window.CODE_TEXT=${JSON.stringify(textPayload(lang, {},
-    (id) => url('test', lang, id), (id) => byId[id][lang].name))};\n`);
+    (id) => url('test', lang, id), (id) => byId[id][lang].name, (id) => url('hero', lang, id)))};\n`);
 }
 
 for (const lang of LANGS) {
@@ -1340,7 +1524,8 @@ for (const lang of LANGS) {
     });
   };
   add('home', null, lang === 'en' ? '1.0' : '0.9');
-  add('shencode', null, '1.0', '2026-11-26');
+  add('shencode', null, '1.0', '2026-11-27');
+  for (const h of HEROES) add('hero', h.id, '0.7', '2026-11-27');
   add('insights', null, '0.8');
   add('about', null, '0.6');
   for (const test of TESTS) add('test', test.id, '0.9');

@@ -2,7 +2,7 @@
    Bu dosya tools/sw.mjs tarafından üretilir; elle düzenlemeyin. */
 'use strict';
 
-var VERSION = '7546-16432-24459-11785-3068-1028-29725-757-31824-55341';
+var VERSION = '7546-16432-24459-12117-3068-1028-36779-906-31824-64791';
 var CACHE = 'stq-' + VERSION;
 
 /* Kabuk: ilk kurulumda indirilenler. Sayfa HTML'leri buraya girmez,

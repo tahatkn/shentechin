@@ -543,7 +543,7 @@ function logHistory(result, res) {
 if (result.shared || result.logged) return null;
 var hist = store('stq:history:shencode') || [];
 var prev = hist.length ? hist[hist.length - 1] : null;
-hist.push({ at: result.at, mode: result.mode, hero: res.hero.id, code: codeOf(res.pillars), total: res.total });
+hist.push({ at: result.at, mode: result.mode, hero: res.hero.id, code: codeOf(res.pillars), total: res.total, p: res.pillars });
 store('stq:history:shencode', hist.slice(-12));
 result.logged = true;
 return prev;
@@ -558,6 +558,171 @@ hero: h.name, code: prev.code,
 date: new Date(prev.at).toLocaleDateString(lang() === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' })
 });
 line.hidden = false;
+}
+function shortDate(at) {
+return new Date(at).toLocaleDateString(lang() === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
+}
+function heroName(texts, id) {
+var h = texts.heroes.filter(function (x) { return x.id === id; })[0];
+return h ? h.name : '';
+}
+function pillarsOf(e) {
+if (e.p) return e.p;
+var o = {};
+KEYS.forEach(function (k, i) { o[k] = Number(String(e.code || '')[i] || 0) * 10 + 5; });
+return o;
+}
+function renderProgress(texts) {
+var panel = $('prog-panel'), host = $('prog');
+if (!panel || !host) return;
+var hist = (store('stq:history:shencode') || []).slice(-8);
+panel.hidden = false;
+host.textContent = '';
+if (hist.length < 2) { host.appendChild(el('p', 'prog__one', T.sc_prog_one || '')); return; }
+var n = hist.length, W = 560, H = 210, L = 30, R = 16, TOP = 12, B = 30;
+var x = function (i) { return L + i * (W - L - R) / (n - 1); };
+var y = function (v) { return TOP + (1 - v / 100) * (H - TOP - B); };
+var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'prog__chart', role: 'img',
+'aria-label': fmt('sc_prog_since', { date: shortDate(hist[0].at) }) });
+[0, 50, 100].forEach(function (v) {
+svg('line', { class: 'prog__grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }, s);
+svg('text', { class: 'prog__axis', x: L - 8, y: y(v) + 4 }, s).textContent = String(v);
+});
+hist.forEach(function (e, i) {
+svg('text', { class: 'prog__date', x: x(i), y: H - 8 }, s).textContent = shortDate(e.at);
+});
+KEYS.forEach(function (k) {
+var pts = hist.map(function (e, i) { return x(i).toFixed(1) + ',' + y(pillarsOf(e)[k]).toFixed(1); });
+svg('polyline', { class: 'prog__line', points: pts.join(' '), stroke: HEX[k] }, s);
+hist.forEach(function (e, i) {
+svg('circle', { cx: x(i).toFixed(1), cy: y(pillarsOf(e)[k]).toFixed(1), r: i === n - 1 ? 4.5 : 3, fill: HEX[k] }, s);
+});
+});
+host.appendChild(s);
+var first = pillarsOf(hist[0]), last = pillarsOf(hist[n - 1]);
+var row = el('div', 'prog__deltas');
+KEYS.forEach(function (k) {
+var dv = last[k] - first[k];
+var chip = el('span', 'prog__d');
+chip.style.setProperty('--c', HEX[k]);
+chip.setAttribute('data-dir', dv > 2 ? 'up' : dv < -2 ? 'down' : 'same');
+chip.append(el('i'), el('span', '', texts.pillars[k].name), el('b', 'tnum', (dv > 0 ? '+' : '') + dv));
+row.appendChild(chip);
+});
+host.appendChild(row);
+var meta = fmt('sc_prog_since', { date: shortDate(hist[0].at) });
+if (hist[0].hero !== hist[n - 1].hero) {
+meta += ' · ' + fmt('sc_prog_hero', { from: heroName(texts, hist[0].hero), to: heroName(texts, hist[n - 1].hero) });
+}
+host.appendChild(el('p', 'prog__meta', meta));
+}
+var GAP = 12;
+function renderConsistency(res, texts, result) {
+var panel = $('cons-panel'), host = $('cons'), map = w.CONS_TESTS || {};
+if (!panel || !host) return;
+var rows = [];
+Object.keys(map).forEach(function (id) {
+var h = store('stq:history:' + id);
+var e = h && h.length ? h[h.length - 1] : null;
+if (e && typeof e.percent === 'number') rows.push({ m: map[id], t: e.percent, at: e.at, n: e.mode === 'quick' ? 10 : 25 });
+});
+if (!rows.length) return;
+panel.hidden = false;
+host.textContent = '';
+rows.forEach(function (r) {
+var k = r.m.p, pv = res.pillars[k], gap = Math.abs(r.t - pv), pn = texts.pillars[k].name;
+var li = el('li', 'cons__row' + (gap >= GAP ? ' is-gap' : ''));
+li.style.setProperty('--c', HEX[k]);
+var head = el('div', 'cons__head');
+head.append(el('strong', '', r.m.n), el('span', 'cons__chip', gap >= GAP ? fmt('sc_cons_gap', { n: gap }) : (T.sc_cons_ok || '')));
+var bars = el('div', 'cons__bars');
+[['ShenCode · ' + pn, pv], [r.m.n, r.t]].forEach(function (b, i) {
+var line = el('div', 'cons__bar' + (i ? ' cons__bar--test' : ''));
+var track = el('span', 'cons__track'), fill = el('i');
+fill.style.width = b[1] + '%';
+track.appendChild(fill);
+line.append(el('span', 'cons__label', b[0]), track, el('b', 'tnum', String(b[1])));
+bars.appendChild(line);
+});
+var vars = { test: r.m.n, t: r.t, pillar: pn, p: pv };
+var why = [fmt(gap >= GAP ? 'sc_cons_differ' : 'sc_cons_agree', vars)];
+if (gap >= GAP) {
+var days = Math.round(Math.abs((result.at || Date.now()) - r.at) / 864e5);
+if (days >= 14) why.push(fmt('sc_cons_why_time', { n: days }));
+if (result.mode !== 'deep') {
+why.push(fmt('sc_cons_why_core', { pillar: pn, test: r.m.n, n: r.n }));
+} else {
+var low = Object.keys(res.facets).filter(function (f) { return texts.facets[f].p === k; })
+.sort(function (a, b) { return res.facets[a] - res.facets[b]; })[0];
+if (low && pv < r.t) why.push(fmt('sc_cons_why_facet', { pillar: pn, facet: texts.facets[low].name, f: res.facets[low], test: r.m.n }));
+}
+if (why.length === 1) {
+why.push(fmt('sc_cons_why_scope', { pillar: pn, facets: Object.keys(texts.facets)
+.filter(function (f) { return texts.facets[f].p === k; })
+.map(function (f) { return texts.facets[f].name.toLowerCase(); }).join(', ') }));
+}
+}
+li.append(head, bars, el('p', 'cons__text', why.join(' ')));
+host.appendChild(li);
+});
+}
+function renderQuest(res) {
+var panel = $('quest-panel'), grid = $('quest-grid');
+if (!panel || !grid) return;
+var key = 'stq:quest';
+var st = store(key);
+if (!st || st.hero !== res.hero.id || !Array.isArray(st.days)) {
+st = { hero: res.hero.id, at: Date.now(), days: [] };
+store(key, st);
+}
+panel.hidden = false;
+var m = $('quest-medal');
+m.textContent = '';
+m.appendChild(medal(res.hero, 56));
+$('quest-hero').textContent = res.hero.name;
+$('quest-step').textContent = res.hero.quest;
+function paint() {
+var first = d.querySelector('#code-plan .plan__do');
+$('quest-plan').textContent = first ? fmt('sc_quest_plan', { step: first.textContent }) : '';
+var today = Math.floor((Date.now() - st.at) / 864e5);
+grid.textContent = '';
+for (var i = 0; i < 14; i++) {
+var b = el('button', 'tracker__day' + (i === today ? ' is-today' : ''), String(i + 1));
+b.type = 'button';
+b.setAttribute('aria-pressed', String(!!st.days[i]));
+b.setAttribute('aria-label', fmt('res_track_day', { n: i + 1 }));
+b.setAttribute('data-i', String(i));
+grid.appendChild(b);
+}
+var done = st.days.filter(Boolean).length;
+$('quest-count').textContent = fmt('res_track_count', { n: done });
+$('quest-since').textContent = fmt('sc_quest_started', { date: shortDate(st.at) });
+$('quest-done').hidden = done < 14;
+}
+grid.addEventListener('click', function (e) {
+var b = e.target.closest('.tracker__day');
+if (!b) return;
+var i = Number(b.getAttribute('data-i'));
+st.days[i] = !st.days[i];
+store(key, st);
+paint();
+var again = grid.querySelector('[data-i="' + i + '"]');
+if (again) again.focus();
+});
+$('quest-reset').addEventListener('click', function () {
+st = { hero: res.hero.id, at: Date.now(), days: [] };
+store(key, st);
+paint();
+});
+$('quest-print').addEventListener('click', function () {
+var root = d.documentElement;
+var off = function () { root.classList.remove('print-card'); w.removeEventListener('afterprint', off); };
+root.classList.add('print-card');
+w.addEventListener('afterprint', off);
+w.print();
+});
+paint();
+return paint;
 }
 function drawCard(res, texts, preview, done) {
 var cv = $('code-card');
@@ -624,7 +789,7 @@ if (preview) { cv.classList.add('is-drawn'); return done && done(null); }
 cv.toBlob(function (b) { done(b); }, 'image/png');
 }
 function wireShare(result, res, texts) {
-var url = w.location.origin + w.location.pathname + encodeHash(result);
+var url = w.location.origin + (res.hero.url || w.location.pathname) + encodeHash(result);
 var text = fmt('sc_share_text', { hero: res.hero.name, code: codeOf(res.pillars) });
 d.querySelectorAll('[data-cshare]').forEach(function (btn) {
 btn.addEventListener('click', function () {
@@ -706,9 +871,11 @@ hide('body-panel');
 hide('quality-panel');
 } else {
 renderBody(res, texts, profile);
+var repaintQuest = renderQuest(res);
 wireBodyForm(function (np) {
 renderBody(res, texts, np);
 renderPlan(res, texts, np);
+if (repaintQuest) repaintQuest();
 });
 var prev = logHistory(result, res);
 result.hero = res.hero.id;
@@ -721,6 +888,8 @@ result.strong = res.hero.strong;
 result.weak = res.hero.weak;
 store('stq:code', result);
 renderHistory(prev, texts);
+renderProgress(texts);
+renderConsistency(res, texts, result);
 var rt = $('code-retake');
 if (rt) rt.href = (w.QUIZ_URL || '/quiz/') + '?type=shencode&mode=' + result.mode;
 }

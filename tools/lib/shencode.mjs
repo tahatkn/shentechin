@@ -52,7 +52,7 @@ window.QUIZ_DATA=${JSON.stringify(BANK)};
 
 /* ---------- tarayıcıya giden rapor metni ---------- */
 
-export function textPayload(lang, ui, testUrl, testName) {
+export function textPayload(lang, ui, testUrl, testName, heroUrl = () => null) {
   return {
     pillars: Object.fromEntries(PILLAR_KEYS.map((k) => {
       const p = PILLARS[k];
@@ -68,7 +68,7 @@ export function textPayload(lang, ui, testUrl, testName) {
     flags: FLAGS.map((f) => ({ q: f.q, at: f.at, n: f.need, t: f[lang] })),
     heroes: HEROES.map((h) => ({
       id: h.id, strong: h.strong || null, weak: h.weak || null,
-      level: h.level === undefined ? null : h.level, emblem: h.emblem, ...h[lang]
+      level: h.level === undefined ? null : h.level, emblem: h.emblem, url: heroUrl(h.id), ...h[lang]
     })),
     body: BODY[lang],
     refs: REFS.map((r) => ({ p: r.pmid, t: r[lang] })),

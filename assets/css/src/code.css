@@ -143,16 +143,18 @@
 .hchip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .hchip--weak i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
 .hchip--flat { --c: #6d28d9; }
-.hcard__more { width: 100%; margin-top: auto; text-align: left; }
-.hcard__more summary {
-  cursor: pointer; list-style: none; text-align: center;
-  font-size: var(--step--2); font-weight: 800; color: var(--brand); padding-top: var(--sp-2);
+.hcard__link {
+  margin-top: auto; padding-top: var(--sp-2);
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: var(--step--2); font-weight: 800; color: var(--brand); text-decoration: none;
 }
-.hcard__more summary::-webkit-details-marker { display: none; }
-.hcard__more[open] summary { margin-bottom: var(--sp-3); }
-.hcard__more p { font-size: var(--step--1); color: var(--fg-muted); line-height: var(--lh-normal); margin-bottom: var(--sp-3); }
-.hcard__quest { padding: var(--sp-3); border-radius: var(--r-md); background: var(--bg-sunken); }
-.hcard__quest strong { color: var(--fg); }
+.hcard__link .icon { width: 14px; height: 14px; transition: transform var(--dur-1) var(--ease); }
+/* Kartın tamamı tıklanır; bağlantı metni yine tek odak noktası. */
+.hcard { position: relative; }
+.hcard__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+@media (hover: hover) { .hcard:hover .hcard__link .icon { transform: translateX(3px); } }
+.hcard__link:focus-visible { outline: none; }
+.hcard:has(.hcard__link:focus-visible) { box-shadow: var(--shadow-2), 0 0 0 3px var(--brand); }
 
 /* SSS: doc.css'teki ile aynı görünüm (bu sayfa doc.css taşımıyor) */
 .code-narrow .faq-item { padding-block: var(--sp-5); border-bottom: 1px solid var(--border-soft); }
@@ -185,6 +187,9 @@
 }
 .code-final h2 { font-size: var(--step-4); letter-spacing: -.03em; margin-bottom: var(--sp-3); color: #fff; }
 .code-final p { opacity: .85; margin-bottom: var(--sp-7); }
+/* Son çağrı tam genişlikte bitiyor; altbilginin üst boşluğu arada
+   boş bir şerit bırakıyordu. */
+.code-page + footer { margin-top: 0; }
 .code-final .btn--primary { background: #fff; color: #312e81; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .5); }
 
 /* ---------- KAHRAMAN MADALYONU ve ÜST ETİKET (home, code, code-result ortak) ---------- */

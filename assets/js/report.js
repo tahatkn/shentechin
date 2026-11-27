@@ -304,9 +304,16 @@ withCodeText(function (C) {
 var h = C.heroes.filter(function (x) { return x.id === r.hero; })[0];
 if (!h) return;
 var pillar = (w.PILLAR_OF || {})[result.type];
-$('code-cta-text').textContent = fmt('res_code_has', {
-hero: h.name, n: pillar && r.pillars[pillar] !== undefined ? r.pillars[pillar] : '–'
+var pv = pillar ? r.pillars[pillar] : undefined;
+var text = fmt('res_code_has', { hero: h.name, n: pv !== undefined ? pv : '–' });
+if (pv !== undefined && typeof result.percent === 'number' && result.type !== 'skin' && result.type !== 'immunity' &&
+Math.abs(pv - result.percent) >= 12) {
+text += ' ' + fmt('res_code_gap', {
+n: Math.abs(pv - result.percent),
+dir: T[pv < result.percent ? 'res_code_lower' : 'res_code_higher'] || ''
 });
+}
+$('code-cta-text').textContent = text;
 var btn = $('code-cta-btn');
 btn.setAttribute('href', w.CODE_URL || '/shencode/result/');
 btn.firstChild.textContent = (T.res_code_open || '') + ' ';

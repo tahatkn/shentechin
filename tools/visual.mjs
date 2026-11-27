@@ -31,6 +31,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { LANGS, url } from './lib/routes.mjs';
+import { BANK as SC_BANK } from './lib/shencode.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOT_DIR = path.join(ROOT, 'tools/.visual');
@@ -40,6 +41,9 @@ const PORT = 8787;
 const argv = process.argv.slice(2);
 const UPDATE = argv.includes('--update');
 const SMOKE_ONLY = argv.includes('--smoke');
+/* --audit: karşılaştırma yapmadan her sayfanın TAMAMINI (çok uzun pencere)
+   tools/.visual/audit/ altına çeker; gözle tarama için. */
+const AUDIT = argv.includes('--audit');
 const ONLY = (argv.find((a) => a.startsWith('--only=')) || '').replace('--only=', '')
   .split(',').filter(Boolean);
 
@@ -300,6 +304,37 @@ export function diffRatio(aBuf, bBuf) {
    Zihin zayıf), alt boyutlar arasında gerçekçi dağılım, iki döngü açık. */
 const CODE_DEEP = '356876565645765767477765684574768757268766744545465758767486687863553689aa51888378799161a198a98787a9';
 
+/* Kayıtlı kullanıcı senaryosu: bu tarayıcıda daha önce iki ShenCode ve
+   bir uyku testi çözülmüş, şimdi üçüncü ShenCode bitmiş. Tohum sayfası
+   localStorage'ı doldurup sonuç ekranına geçer; ilerleme çizelgesi,
+   alt testle karşılaştırma ve görev kartı ancak böyle çizilir. Sayfa
+   tools/.visual/ altına yazılır (depoya girmez). */
+const DAY = 864e5;
+const SEED_AT = Date.UTC(2026, 10, 20);
+function seedPage(lang) {
+  const answers = SC_BANK.modes.full.map((qi, i) => [qi, [6, 7, 5, 8, 4][i % 5]]);
+  const state = {
+    'stq:profile': { skipped: true },
+    'stq:code': { v: 1, mode: 'full', at: SEED_AT, answers, secs: 300 },
+    'stq:history:shencode': [
+      { at: SEED_AT - 30 * DAY, mode: 'full', hero: 'storm-runner', code: '27455', total: 48, p: { rest: 22, move: 74, fuel: 50, mind: 52, bond: 55 } },
+      { at: SEED_AT - 14 * DAY, mode: 'full', hero: 'storm-runner', code: '37556', total: 55, p: { rest: 34, move: 76, fuel: 55, mind: 58, bond: 61 } }
+    ],
+    'stq:history:sleep': [{ at: SEED_AT - 20 * DAY, percent: 82, mode: 'full', r: '' }],
+    'stq:quest': { hero: 'none', at: SEED_AT, days: [] }
+  };
+  return `<!DOCTYPE html><meta charset="utf-8"><script>
+localStorage.clear();
+var s = ${JSON.stringify(state)};
+Object.keys(s).forEach(function (k) { localStorage.setItem(k, JSON.stringify(s[k])); });
+location.replace(${JSON.stringify(url('codeResult', lang))} + location.search);
+</script>`;
+}
+for (const l of LANGS) {
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(SHOT_DIR, `seed-${l}.html`), seedPage(l));
+}
+
 const CASES = [
   { id: 'home', path: (l) => url('home', l) },
   { id: 'about', path: (l) => url('about', l) },
@@ -316,8 +351,11 @@ const CASES = [
      yokken test ekranı önce onu gösterir) ve derin sürüm raporu. */
   { id: 'code', tall: 5600, path: (l) => url('shencode', l) },
   { id: 'codeintake', path: (l) => `${url('quiz', l)}?type=shencode&mode=full` },
+  { id: 'hero', tall: 3400, path: (l) => url('hero', l, 'harbour') },
   { id: 'coderes', tall: 4600, path: (l) => `${url('codeResult', l)}#c=d.${CODE_DEEP}` },
-  { id: 'notfound', path: (l) => url('notfound', l) }
+  { id: 'notfound', path: (l) => url('notfound', l) },
+  /* localStorage'ı dolduruyor: en sonda kalsın ki diğer sayfaları etkilemesin. */
+  { id: 'codemine', tall: 6200, path: (l) => `/tools/.visual/seed-${l}.html` }
 ];
 
 /* NOT: macOS'ta headless Chrome, görüntü alanını 500 CSS pikselin altına
@@ -353,6 +391,11 @@ const SMOKE = [
       if (!/class="plan__item"/.test(dom)) return 'plan boş';
       return null;
     }
+  },
+  {
+    name: 'ShenCode: kahraman sayfası ve #c= paylaşım bağlantısı sonuç ekranına geçiyor',
+    url: (l) => `${url('hero', l, 'harbour')}#c=d.${CODE_DEEP}`,
+    check: (dom) => (/<h1 id="hero-name">(Everyone’s Harbour|Herkesin Limanı)<\/h1>/.test(dom) ? null : 'yönlendirme ya da çizim olmadı')
   },
   {
     name: 'ShenCode: tanıtım sayfasında 25 kahraman kartı var',
@@ -439,6 +482,19 @@ const SMOKE = [
       if (!/<svg class="diagram"/.test(dom)) return 'diyagram yok';
       return null;
     }
+  },
+  /* localStorage'ı doldurur: en sonda kalsın. */
+  {
+    name: 'ShenCode: kayıtlı kullanıcıda ilerleme, uyku testiyle karşılaştırma ve 14 günlük kart çiziliyor',
+    url: (l) => `/tools/.visual/seed-${l}.html`,
+    check: (dom) => {
+      if (/id="prog-panel" hidden/.test(dom) || !/class="prog__line"/.test(dom)) return 'ilerleme çizelgesi yok';
+      if ((dom.match(/class="prog__d"/g) || []).length !== 5) return 'sütun farkları eksik';
+      if (/id="cons-panel" hidden/.test(dom) || !/class="cons__row/.test(dom)) return 'karşılaştırma yok';
+      if (/id="quest-panel" hidden/.test(dom)) return 'görev kartı gizli';
+      if ((dom.match(/class="tracker__day/g) || []).length !== 14) return 'görev kartında 14 gün yok';
+      return null;
+    }
   }
 ];
 
@@ -456,7 +512,7 @@ try {
   /* --- duman testleri --- */
   console.log('DOM denetimleri');
   const smokeJobs = [];
-  for (const s of SMOKE) for (const lang of LANGS) smokeJobs.push({ s, lang });
+  for (const s of AUDIT ? [] : SMOKE) for (const lang of LANGS) smokeJobs.push({ s, lang });
 
   await pool(smokeJobs, async ({ s, lang }, seat) => {
     const target = base + s.url(lang);
@@ -473,10 +529,27 @@ try {
 
   /* --- görsel karşılaştırma --- */
   if (!SMOKE_ONLY) {
+    /* Duman testlerinin bıraktığı localStorage (tohum senaryosu) ekran
+       görüntülerine sızmasın: profilleri sıfırla. */
+    for (const dir of fs.readdirSync(profileRoot)) fs.rmSync(path.join(profileRoot, dir), { recursive: true, force: true });
     fs.mkdirSync(SHOT_DIR, { recursive: true });
     fs.mkdirSync(BASE_DIR, { recursive: true });
 
     const cases = ONLY.length ? CASES.filter((c) => ONLY.includes(c.id)) : CASES;
+    if (AUDIT) {
+      const dir = path.join(SHOT_DIR, 'audit');
+      fs.mkdirSync(dir, { recursive: true });
+      const jobs = [];
+      for (const c of cases) for (const vp of VIEWPORTS) for (const theme of ['light', 'dark']) jobs.push({ c, vp, theme });
+      await pool(jobs, async ({ c, vp, theme }, seat) => {
+        const [pathPart, hash] = c.path('tr').split('#');
+        const target = base + pathPart + (pathPart.includes('?') ? '&' : '?') + `theme=${theme}` + (hash ? '#' + hash : '');
+        const name = `${c.id}-${vp.id}-${theme}.png`;
+        try { await screenshot(target, path.join(dir, name), vp.width, vp.id === 'd' ? 9000 : 14000, seat); console.log('  · ' + name); }
+        catch (e) { failures.push(`${name} — ${e.message}`); }
+      });
+      cases.length = 0;
+    }
     console.log(`\nEkran görüntüleri (${cases.length} sayfa × ${VIEWPORTS.length} genişlik × ${LANGS.length} dil × 2 tema)`);
 
     /* Her Chrome profilini önce ısıt: yazı tipleri ve script'ler HTTP

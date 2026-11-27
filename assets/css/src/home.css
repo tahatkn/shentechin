@@ -183,7 +183,7 @@
 
 .tcard__actions { display: flex; align-items: center; gap: var(--sp-4); position: relative; z-index: 1; }
 .tcard__start {
-  flex: 1; text-align: center;
+  flex: 1; text-align: center; white-space: nowrap;
   padding: var(--sp-3) var(--sp-4); border-radius: var(--r-pill);
   background: var(--bg-sunken); color: var(--fg);
   font-weight: 700; font-size: var(--step--1); text-decoration: none;

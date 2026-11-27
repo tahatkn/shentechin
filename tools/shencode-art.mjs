@@ -48,7 +48,7 @@ ${ticks}
 
 /* Beşgen (radar) — values: {rest: 0–100, ...}. Tanıtım sayfasındaki
    örnek profil için; sonuç ekranındakini code.js çizer. */
-export function pentagon(values, { size = 220, cls = '' } = {}) {
+export function pentagon(values, { size = 220, cls = '', labels = null } = {}) {
   const R = 80;
   const pt = (i, r) => {
     const a = (-90 + i * 72) * Math.PI / 180;
@@ -60,8 +60,16 @@ export function pentagon(values, { size = 220, cls = '' } = {}) {
     const [x, y] = pt(i, 8 + (values[k] / 100) * (R - 8));
     return `<circle cx="${x}" cy="${y}" r="4" fill="${PILLAR_HEX[k]}"/>`;
   }).join('');
-  return `<svg class="penta${cls ? ' ' + cls : ''}" viewBox="-100 -100 200 200" width="${size}" height="${size}" aria-hidden="true">
+  /* labels: {rest: 'Dinlenme', ...} — köşelere ad + değer yazılır;
+     görünüm kutusu yazılara yer açmak için genişler. */
+  const text = labels ? PILLAR_KEYS.map((k, i) => {
+    const [x, y] = pt(i, R + 20).map(Number);
+    return `<text class="penta__label" x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}">${labels[k]}</text><text class="penta__val" x="${x.toFixed(1)}" y="${(y + 12).toFixed(1)}" fill="${PILLAR_HEX[k]}">${values[k]}</text>`;
+  }).join('') : '';
+  const box = labels ? '-130 -112 260 232' : '-100 -100 200 200';
+  const h = labels ? Math.round(size * 232 / 260) : size;
+  return `<svg class="penta${cls ? ' ' + cls : ''}" viewBox="${box}" width="${size}" height="${h}" aria-hidden="true">
 <path class="penta__grid" d="${ring(1)}${ring(0.66)}${ring(0.33)}"/>
-<path class="penta__poly" d="${poly}"/>${dots}
+<path class="penta__poly" d="${poly}"/>${dots}${text}
 </svg>`;
 }

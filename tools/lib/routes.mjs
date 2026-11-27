@@ -6,6 +6,8 @@
    İngilizce adresler ESKİ HÂLİYLE KALIR (zaten dizinlenmiş durumdalar).
    Türkçe taraf /tr/ altında ve Türkçe slug'larla yayınlanır. */
 
+import { HEROES } from '../content-shencode.mjs';
+
 export const SITE = 'https://shentechin.com';
 export const LANGS = ['en', 'tr'];
 
@@ -29,6 +31,13 @@ export const ARTICLE_TR_SLUG = {
   'sleep-cycles-explained': 'uyku-evreleri',
   'heart-rate-variability': 'kalp-hizi-degiskenligi'
 };
+
+/* ShenCode kahramanı → Türkçe slug (adından: "Herkesin Limanı" →
+   herkesin-limani). İngilizce slug kahramanın kimliği. */
+const TR_FOLD = { ı: 'i', İ: 'i', ş: 's', ğ: 'g', ü: 'u', ö: 'o', ç: 'c', â: 'a', î: 'i', û: 'u' };
+export const HERO_TR_SLUG = Object.fromEntries(HEROES.map((h) => [h.id,
+  h.tr.name.replace(/İ/g, 'i').toLowerCase().replace(/[ıİşğüöçâîû]/g, (c) => TR_FOLD[c])
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]));
 
 /* Sabit sayfalar — 2026-11-26'dan beri hepsi dizin adresi (/about/).
    ".html" uzantısı çalışıyordu ama arama sonuçlarında ve paylaşılan
@@ -70,6 +79,10 @@ export function routePath(kind, lang, slug) {
   }
   if (kind === 'article') {
     return lang === 'tr' ? `tr/yazilar/${ARTICLE_TR_SLUG[slug]}/` : `insights/${slug}/`;
+  }
+  if (kind === 'hero') {
+    if (!HERO_TR_SLUG[slug]) throw new Error(`Bilinmeyen kahraman: ${slug}`);
+    return lang === 'tr' ? `tr/shencode/${HERO_TR_SLUG[slug]}/` : `shencode/${slug}/`;
   }
   const r = STATIC[kind];
   if (!r) throw new Error(`Bilinmeyen rota: ${kind}`);

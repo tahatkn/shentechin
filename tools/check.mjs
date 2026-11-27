@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { UI, RUNTIME_KEYS, t } from './i18n.mjs';
-import { LANGS, SITE, url, filePath, TEST_TR_SLUG, ARTICLE_TR_SLUG, LEGACY, HIDDEN_KINDS } from './lib/routes.mjs';
+import { LANGS, SITE, url, filePath, TEST_TR_SLUG, ARTICLE_TR_SLUG, LEGACY, HIDDEN_KINDS, HERO_TR_SLUG } from './lib/routes.mjs';
 import { QUESTIONS, TEST_IDS, dataFile } from './lib/questions.mjs';
 import { BANKS } from './content-questions.mjs';
 import { SCIENCE } from './content-science.mjs';
@@ -39,6 +39,7 @@ for (const lang of LANGS) {
   for (const l of LEGAL) PAGES.push({ kind: l.slug, lang, file: filePath(l.slug, lang) });
   for (const x of TESTS) PAGES.push({ kind: 'test', lang, slug: x.id, file: filePath('test', lang, x.id) });
   for (const a of ARTICLES) PAGES.push({ kind: 'article', lang, slug: a.slug, file: filePath('article', lang, a.slug) });
+  for (const h of SC.HEROES) PAGES.push({ kind: 'hero', lang, slug: h.id, file: filePath('hero', lang, h.id) });
 }
 
 /* ===============================================================
@@ -654,8 +655,9 @@ test('varsayılan sürüm 25 soruluk tam değerlendirme', () => {
 test('sitemap: bütün adresler diskte var ve gizli sayfa içermiyor', () => {
   const xml = read('sitemap.xml');
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  /* dil başına: ana sayfa + ShenCode + yazılar + hakkımızda + 9 test + 4 makale + 3 yasal */
-  const expected = LANGS.length * (4 + TESTS.length + ARTICLES.length + LEGAL.length);
+  /* dil başına: ana sayfa + ShenCode + yazılar + hakkımızda + 9 test + 4 makale + 3 yasal
+     + 25 kahraman sayfası */
+  const expected = LANGS.length * (4 + TESTS.length + ARTICLES.length + LEGAL.length + SC.HEROES.length);
   const hidden = LANGS.flatMap((l) => HIDDEN_KINDS.map((k) => SITE + url(k, l)));
   assert.equal(locs.length, expected, `sitemap adres sayısı beklenenden farklı`);
   assert.equal(new Set(locs).size, locs.length, 'sitemap tekrar eden adres içeriyor');
@@ -766,8 +768,10 @@ const BUDGET = {
   /* Bilinçli istisnalar. ShenCode tanıtım sayfası 25 kahraman madalyonunu
      satır içi SVG olarak taşır (ek istek yok; toplamı tek bir fotoğraftan
      küçük). Sonuç sayfası result.css'in üstüne kendi raporunu ve profil
-     formunu gömer. Sınırlar yine de sabit: büyürlerse test kırmızı. */
-  pageExceptions: { shencode: 26 * 1024, codeResult: 22 * 1024 },
+     formunu gömer. Sınırlar yine de sabit: büyürlerse test kırmızı.
+     2026-11-27: sonuç 22 → 24 KB (ilerleme çizelgesi, alt testlerle
+     karşılaştırma ve 14 günlük görev kartı). */
+  pageExceptions: { shencode: 26 * 1024, codeResult: 24 * 1024 },
   cssMin: 40 * 1024,        /* en büyük CSS paketi */
   /* Dosya başına gzip sınırı. app.js her sayfada olduğu için en sıkısı;
      result.js yalnızca sonuç ekranında ve defer ile yükleniyor — kişiye
@@ -780,7 +784,8 @@ const BUDGET = {
     'report.js': 5.5 * 1024, 'home.js': 1.5 * 1024, 'diagram.js': 1 * 1024,
     /* ShenCode sonuç ekranı: kahraman, kod, beşgen, kaldıraç, döngüler,
        plan, beden bağlamı ve paylaşım kartı tek dosyada. */
-    'code.js': 10 * 1024, 'gallery.js': 0.6 * 1024
+    /* 2026-11-27: 10 → 12 KB — ilerleme, çapraz tutarlılık, görev kartı. */
+    'code.js': 12 * 1024, 'gallery.js': 0.7 * 1024
   },
   /* Test başına yüklenen iki dosya: soru bankası ve o testin rapor metni.
      İkisi de yalnızca ilgili test açıldığında iniyor. */
@@ -1102,6 +1107,43 @@ test('adres: eski .html adresleri yeni adrese yönlendiriyor, iç bağlantılar 
       assert.ok(!legacy.has(m[1]), `${p.file}: eski adrese bağlantı ${m[1]}`);
       /* Göreli bağlantı TR sayfasında /tr/ altına çözülür ve kırılır. */
       assert.ok(/^(\/|https?:|mailto:|#)/.test(m[1]), `${p.file}: göreli bağlantı ${m[1]}`);
+    }
+  }
+});
+
+test('shencode: her kahramanın iki dilde kendi sayfası, görseli ve galeriden bağlantısı var', () => {
+  assert.equal(new Set(Object.values(HERO_TR_SLUG)).size, SC.HEROES.length, 'Türkçe kahraman slug çakışması');
+  for (const lang of LANGS) {
+    const landing = read(filePath('shencode', lang));
+    const box = { window: {} };
+    vm.runInNewContext(read(`assets/js/results/shencode.${lang}.js`), box);
+    for (const h of SC.HEROES) {
+      const href = url('hero', lang, h.id);
+      const html = read(filePath('hero', lang, h.id));
+      assert.ok(/^[a-z0-9-]+$/.test(href.split('/').filter(Boolean).pop()), `${href}: slug ASCII değil`);
+      assert.ok(html.includes(`<h1>${h[lang].name}</h1>`), `${href}: başlık yok`);
+      assert.ok(html.includes(`<link rel="canonical" href="${SITE}${href}">`), `${href}: canonical yanlış`);
+      assert.ok(html.includes(`assets/og/hero-${h.id}-${lang}.png`) && exists(`assets/og/hero-${h.id}-${lang}.png`), `${href}: kahraman görseli yok`);
+      /* paylaşılmış sonuç bağlantısı (#c=...) sonuç ekranına taşınmalı */
+      assert.ok(html.includes(`location.replace(${JSON.stringify(url('codeResult', lang))}+location.hash)`), `${href}: #c yönlendirmesi yok`);
+      assert.ok(landing.includes(`href="${href}"`), `${lang}: galeri ${h.id} sayfasına bağlanmıyor`);
+      const c = box.window.CODE_TEXT.heroes.find((x) => x.id === h.id);
+      assert.equal(c.url, href, `${h.id}: paylaşım adresi kahraman sayfası değil`);
+    }
+  }
+});
+
+test('shencode: sonuç ekranında ilerleme, tutarlılık ve görev kartı iskeleti var', () => {
+  for (const lang of LANGS) {
+    const html = read(filePath('codeResult', lang));
+    for (const id of ['prog-panel', 'cons-panel', 'quest-panel', 'quest-grid', 'quest-print', 'quest-reset']) {
+      assert.ok(html.includes(`id="${id}"`), `${lang}: #${id} yok`);
+    }
+    const m = /window\.CONS_TESTS=(\{.*?\}\});/.exec(html);
+    assert.ok(m, `${lang}: CONS_TESTS yok`);
+    const map = JSON.parse(m[1]);
+    for (const [id, v] of Object.entries(map)) {
+      assert.ok(TEST_IDS.includes(id) && SC.PILLAR_KEYS.includes(v.p) && v.n, `${lang}: CONS_TESTS.${id} bozuk`);
     }
   }
 });

@@ -1068,7 +1068,7 @@ export const LANDING = {
     chip_strong: 'Strength',
     chip_weak: 'Edge',
     chip_flat: 'Flat profile · average {n}+',
-    chip_flat_low: 'Flat profile · average under 35',
+    chip_flat_low: 'Flat profile · average <35',
     report_title: 'What your report contains',
     report: [
       { t: 'Your hero and code', d: 'A five-digit code — one digit per pillar — and the hero your profile shape points to.' },
@@ -1127,7 +1127,7 @@ export const LANDING = {
     chip_strong: 'Güç',
     chip_weak: 'Gelişim',
     chip_flat: 'Düz profil · ortalama {n}+',
-    chip_flat_low: 'Düz profil · ortalama 35 altı',
+    chip_flat_low: 'Düz profil · ortalama <35',
     report_title: 'Raporunuzda neler var',
     report: [
       { t: 'Kahramanınız ve kodunuz', d: 'Beş haneli bir kod — her sütuna bir hane — ve profilinizin şeklinin işaret ettiği kahraman.' },
