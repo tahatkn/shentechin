@@ -22,6 +22,7 @@ Faydalı adres parametreleri:
 | Parametre | İşe yarar |
 |---|---|
 | `?theme=dark` / `?theme=light` | Temayı zorlar (paylaşım ve test için) |
+| `?intro=1` / `?intro=0` | Ana sayfadaki açılış sahnesini zorla oynatır / kapatır |
 | `?stdebug=1` | Olay katmanını konsola yazar |
 | `/quiz/?type=sleep` | 25 soruluk tam sürüm (varsayılan) |
 | `/quiz/?type=sleep&mode=quick` | 10 soruluk kısa sürüm |
@@ -34,7 +35,7 @@ Faydalı adres parametreleri:
 
 ```bash
 node tools/build.mjs          # bütün sayfaları üret   (~1 sn)
-node --test tools/check.mjs   # 63 doğrulama testi     (~2 sn)
+node --test tools/check.mjs   # 67 doğrulama testi     (~2 sn)
 node tools/visual.mjs --smoke # gerçek tarayıcıda duman testi (~40 sn)
 ```
 
@@ -176,7 +177,7 @@ girintisiz kopyasını `assets/js/` içine yazar (yaklaşık %30 daha küçük,
 gzip sonrası). **Düzenlemeyi `src/` içinde yapın** — `check.mjs` yayınlanan
 kopyanın kaynakla eşleşmediğini hata olarak bildirir.
 
-`app.js` her sayfada yüklenir. Diğerleri yalnızca kendi sayfasında iner;
+`app.js` ve `motion.js` her sayfada yüklenir. Diğerleri yalnızca kendi sayfasında iner;
 `check.mjs` her birinin gzip bütçesini ayrı denetler.
 
 | Dosya | Sayfa | Ne yapar |
@@ -185,11 +186,45 @@ kopyanın kaynakla eşleşmediğini hata olarak bildirir.
 | `result.js` | sonuç | puan, plan, kırılım, paylaşım kartı (cevaplardan çizilen desenle) |
 | `report.js` | sonuç | alan radarı, önceki denemeyle karşılaştırma, 14 günlük kart, nefes molası (yalnızca stres) |
 | `home.js` | ana sayfa | sağlık haritası — tamamlanan testler `stq:history:*` kaydından |
+| `motion.js` | hepsi | hareket katmanı (aşağıya bakın) |
+| `reveal.js` | ShenCode sonucu | kahramanın 2,3 saniyelik açıklanışı |
+| `intro.js` | ana sayfa | 4 saniyelik açılış sahnesi (aşağıya bakın) |
 | `diagram.js` | uyku evreleri makalesi | yatış saati kaydırıcısı |
 
 `result.js` raporu çizdikten sonra veriyi `window.ST_RESULT`'a yazar ve
 `st:result` olayını atar; `report.js` ikisini de dinler (yükleme sırası
 garanti olmadığı için).
+
+### Hareket katmanı
+
+`motion.js` tek bir dil konuşur: ölçüm. Çizgi çizilir, ışık imleci izler,
+kart derinlik kazanır; hiçbir şey zıplamaz. İçerik bu dosya olmadan da
+eksiksizdir ve "hareketi azalt" tercihinde dosya hemen çıkar.
+
+- **Sahneler** — diyagram, beşgen, radar ve çubuklar ekrana girince bir kez
+  oynar. İlk ekranda zaten görünen öğe gizlenmez.
+- **Işık ve derinlik** — yalnızca fareyle; dokunmatikte devreye girmez.
+- **Sayfa geçişi** — tıklanan kartın madalyonu ya da çizimi yeni sayfadaki
+  yerine uçar (`hero-medal`, `test-art`). Bir `view-transition-name` aynı
+  sayfada iki öğede olursa tarayıcı geçişi tümüyle iptal eder.
+- **Tema** — yeni tema düğmeden iris gibi açılır (`app.js`).
+
+**Tuzak:** `visual.mjs` hareketi kapatarak çalışır; animasyonun bozduğu bir
+yerleşimi göstermez. Konumu `transform` ile verilen öğede son karesi
+`transform: none` olan `popIn`/`fadeUp` kullanmayın.
+
+### Açılış sahnesi
+
+`intro.js` + `intro.css`; ilk boyamadan önce çalışan karar betiği `shell.mjs`
+içindeki `INTRO_GATE`. Sahne siteye dışarıdan gelişte ve yenilemede oynar;
+site içinden ana sayfaya dönüşte, geri/ileri tuşunda, `#tests` gibi bölüm
+bağlantılarında ve "hareketi azalt" tercihinde oynamaz. Tıklama, tuş, kaydırma
+ya da "Geç" düğmesi doğrudan açılışa atlar. Tarayıcıya hiçbir şey kaydedilmez.
+Betik 2,6 saniyede gelmezse örtüyü CSS kendisi kaldırır.
+
+Zaman çizelgesi dosyanın başındaki `BURST, GATHER, FUSE, OPEN, END`
+değerleridir (ms). Her kare yalnızca zamana bağlıdır: yavaş makinede kare
+atlansa bile süre 4 saniyede kalır.
 
 Test ekranı **odak modunda** üretilir (`page({ focus: true })`): menü, dil
 bağlantısı ve alt bilgi yoktur.

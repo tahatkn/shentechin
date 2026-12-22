@@ -327,3 +327,7 @@
   .stats-bar { flex-direction: column; align-items: flex-start; margin-top: calc(var(--sp-6) * -1); }
   .prose > p:first-of-type { font-size: var(--step-0); }
 }
+
+/* Ana sayfada tıklanan test kartının çizimi buraya uçar (motion.js). */
+.test-hero__art .ill { view-transition-name: test-art; }
+::view-transition-group(test-art) { animation-duration: .55s; animation-timing-function: var(--ease-out); }

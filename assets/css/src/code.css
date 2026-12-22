@@ -51,8 +51,11 @@
 .code-orbit__node b { font-weight: 800; }
 @media (prefers-reduced-motion: no-preference) {
   .code-orbit__penta .penta__poly { animation: pentaIn 1.2s var(--ease-out) both; transform-origin: center; }
-  .code-orbit__node { animation: popIn var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i) * 80ms + 200ms); }
+  .code-orbit__node { animation: nodeIn var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i) * 80ms + 200ms); }
 }
+/* popIn burada kullanılamaz: son karesindeki transform:none, düğümü
+   beşgenin köşesine taşıyan dönüşümü silip beşini üst üste yığıyordu. */
+@keyframes nodeIn { from { opacity: 0; scale: .6; } }
 @keyframes pentaIn { from { transform: scale(.2); opacity: 0; } }
 
 .penta { display: block; overflow: visible; }

@@ -1,0 +1,49 @@
+/* =============================================================
+   AÇILIŞ SAHNESİ (yalnızca ana sayfa)
+
+   Çizimin tamamı assets/js/src/intro.js içinde. Burada yalnızca ilk
+   boyamadan itibaren gereken örtü, dev logo ve "Geç" düğmesi var.
+   Örtü varsayılan olarak kapalıdır; <html class="intro-on"> ile açılır
+   (karar betiği: shell.mjs, INTRO_GATE). JS yoksa hiç görünmez.
+   ============================================================= */
+.intro { display: none; }
+.intro-on .intro {
+  display: block; position: fixed; inset: 0; z-index: 3000;
+  overflow: hidden; background: #050914; cursor: pointer;
+  /* Emniyet: intro.js 2,6 sn içinde gelmezse örtü kendiliğinden kalkar.
+     Betik devraldığında bu animasyonu kapatır. */
+  animation: introBail .4s 2.6s forwards;
+}
+@keyframes introBail { to { opacity: 0; visibility: hidden; } }
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Menüdeki logonun em ile ölçülen eşi: kaç kat büyütülürse büyütülsün
+   oranları aynı kalır, uçuşun sonunda aslının üstüne birebir oturur. */
+.intro .logo {
+  position: absolute; left: 50%; top: 50%; gap: .37em;
+  view-transition-name: none; pointer-events: none; visibility: hidden;
+}
+.intro .med-badge { font-size: .4593em; padding: .403em .706em; border-radius: .806em; }
+/* Beyaz kopyanın katmanı: iris (--hole) nereye ulaştıysa orada silinir,
+   altından sayfanın kendi rengindeki kopya çıkar. */
+.intro__lit { position: absolute; inset: 0; pointer-events: none; }
+.intro__lit.is-cut {
+  -webkit-mask: radial-gradient(circle at center, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  mask: radial-gradient(circle at center, transparent var(--hole), #000 calc(var(--hole) + 1px));
+}
+.intro .logo--lit { color: #fff; }
+.intro .logo--lit span { display: inline-block; }
+
+.intro__skip {
+  position: absolute; right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  min-height: 44px; padding: 0 20px; border-radius: var(--r-pill);
+  border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .07);
+  color: #cbd5e1; font-size: var(--step--1); font-weight: 700; cursor: pointer;
+  transition: opacity .2s;
+}
+.intro__skip:hover { color: #fff; border-color: rgba(255, 255, 255, .5); }
+
+/* Menüdeki nabız, logo yerine otururken geçsin. */
+.intro-on .navbar::after { animation-delay: 3.6s; }
+@media print { .intro-on .intro { display: none; } }

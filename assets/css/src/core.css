@@ -315,6 +315,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- 9. NAVİGASYON ---------- */
 .navbar {
+  overflow-x: clip; /* nabız çizgisi çıkarken mobilde sayfayı 550 piksele genişletiyordu */
   position: sticky; top: 0; z-index: 1000;
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--sp-4);
@@ -673,6 +674,11 @@ footer {
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: none; opacity: 1; }
 ::view-transition-new(root) { animation: fadeUp var(--dur-2) var(--ease-out); }
+/* Aynı ad iki öğede olursa tarayıcı geçişi tümüyle iptal eder: logo adı
+   yalnızca menüdekinde kalsın. */
+.footer-brand .logo, .iris .logo { view-transition-name: none; }
+/* Tema düğmesi: yeni tema düğmeden bir iris gibi açılır (app.js). */
+.iris::view-transition-new(root) { animation: none; }
 
 /* ---------- 16. MOBİL ---------- */
 @media (max-width: 900px) {

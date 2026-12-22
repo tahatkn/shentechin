@@ -206,6 +206,22 @@ advanceTimer = setTimeout(function () { advance(); }, viaKeyboard ? 220 : 340);
 save();
 updateProgress();
 updateButtons();
+if (wasEmpty) pulse();
+}
+function pulse() {
+if (reduced || !el.track.animate) return;
+var box = el.track.parentNode, p = d.createElement('i');
+var end = el.track.offsetWidth * answeredCount() / state.indices.length;
+p.setAttribute('aria-hidden', 'true');
+p.style.cssText = 'position:absolute;left:-60px;top:' + (el.track.offsetTop + el.track.offsetHeight / 2 - 9) +
+'px;width:120px;height:18px;pointer-events:none;background:var(--tone,var(--brand));' +
+'-webkit-mask:var(--pulse-mask) center/100% 100% no-repeat;mask:var(--pulse-mask) center/100% 100% no-repeat';
+box.style.position = 'relative';
+box.appendChild(p);
+p.animate([
+{ transform: 'translateX(' + Math.max(0, end - 220) + 'px)', opacity: 0 }, { opacity: 1, offset: 0.35 },
+{ transform: 'translateX(' + end + 'px)', opacity: 0 }
+], { duration: 620, easing: 'cubic-bezier(.16,1,.3,1)' }).onfinish = function () { p.remove(); };
 }
 function go(delta) {
 var next = state.pos + delta;

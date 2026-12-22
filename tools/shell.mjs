@@ -60,6 +60,22 @@ const THEME_SCRIPT =
   `document.documentElement.setAttribute('data-theme',t);}catch(e){}` +
   `document.documentElement.classList.add('js-on');})()`;
 
+/* ---------- açılış sahnesi (yalnızca ana sayfa) ----------
+   Karar ilk boyamadan ÖNCE verilmeli, yoksa sayfa bir an görünüp kararır.
+   Sahne siteye dışarıdan gelişte ve yenilemede oynar; site içinden ana
+   sayfaya dönüşte, geri/ileri tuşunda, #bölüm bağlantısında ve hareketi
+   azalt tercihinde oynamaz. Hiçbir şey kaydedilmez.
+   ?intro=1 sahneyi her durumda (hareketi azalt hariç) açar, ?intro=0 kapatır. */
+const INTRO_GATE =
+  `(function(w,d){try{var q=/[?&]intro=([01])/.exec(location.search),` +
+  `n=performance.getEntriesByType('navigation')[0];` +
+  `if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&(q?q[1]==='1':` +
+  `!location.hash&&!(n&&n.type==='back_forward')&&d.referrer.indexOf(location.origin+'/')))` +
+  `d.documentElement.classList.add('intro-on')}catch(e){}})(window,document)`;
+
+const introStage = (lang) => `<script>${INTRO_GATE}</script>
+<div class="intro"><canvas aria-hidden="true"></canvas><button class="intro__skip" type="button">${t(lang, 'intro_skip')}</button></div>`;
+
 /* ---------- navigasyon ----------
    focus: test ekranı. Kullanıcı 25 soru boyunca yalnızca soruyla baş başa
    kalsın diye menü, dil bağlantısı ve alt bilgi çıkarılır; geriye logo ve
@@ -267,7 +283,7 @@ function jsonLd(opts, lang) {
    opts = {
      kind, lang, slug, active, title, desc, ogImage, ogType,
      css: [...], scripts: [...], inlineJs, bodyClass, main,
-     noindex, breadcrumb, article, faq, quiz, icons: [...]
+     intro, noindex, breadcrumb, article, faq, quiz, icons: [...]
    }
    --------------------------------------------------------------- */
 export function page(opts) {
@@ -279,7 +295,7 @@ export function page(opts) {
   const ogImage = opts.ogImage || SITE + '/assets/img/og-default.png';
 
   const css = cssBundle(opts.css || []);
-  const scripts = ['app.js', ...(opts.scripts || [])];
+  const scripts = ['app.js', ...(opts.scripts || []), 'motion.js'];
 
   /* Gövdeyi önce kur, sonra içinde gerçekten kullanılan ikonları tara.
      Böylece her sayfa 35 sembollük setin tamamını değil yalnızca
@@ -332,7 +348,7 @@ ${opts.noindex ? '<meta name="robots" content="noindex, follow">' : ''}
 <script type="application/ld+json">${jsonLd({ ...opts, canonical, ogImage }, lang)}</script>
 </head>
 <body${opts.bodyClass ? ` class="${opts.bodyClass}"` : ''}>
-${sprite(used)}
+${opts.intro ? introStage(lang) + '\n' : ''}${sprite(used)}
 ${body}
 ${opts.inlineJs ? `<script>${opts.inlineJs}</script>` : ''}
 ${scripts.map((f) => `<script src="/assets/js/${f}" defer></script>`).join('\n')}

@@ -97,3 +97,7 @@
 @media (max-width: 620px) {
   .traits { grid-template-columns: 1fr; }
 }
+
+/* Galeride tıklanan madalyon buraya uçar (motion.js, bölüm 4). */
+.hp-hero__medal { view-transition-name: hero-medal; }
+::view-transition-group(hero-medal) { animation-duration: .55s; animation-timing-function: var(--ease-out); }

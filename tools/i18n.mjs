@@ -20,6 +20,7 @@ export const UI = {
     nav_menu: 'Open menu',
     lang_label: 'Language',
     lang_other: 'Türkçe',
+    intro_skip: 'Skip',
     theme_label: 'Colour theme',
     theme_toggle: 'Switch colour theme',
 
@@ -486,6 +487,7 @@ export const UI = {
     nav_menu: 'Menüyü aç',
     lang_label: 'Dil',
     lang_other: 'English',
+    intro_skip: 'Geç',
     theme_label: 'Renk teması',
     theme_toggle: 'Renk temasını değiştir',
 

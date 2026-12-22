@@ -467,6 +467,13 @@ const SMOKE = [
     check: (dom) => (/<html[^>]*data-theme="dark"/.test(dom) ? null : 'data-theme=dark uygulanmadı')
   },
   {
+    /* Bu araç Chrome'u hareketi azalt tercihiyle açıyor: ?intro=1 bile
+       sahneyi oynatmamalı ve örtü DOM'dan silinmiş olmalı. */
+    name: 'hareketi azalt tercihinde açılış sahnesi oynamıyor',
+    url: (l) => `${url('home', l)}?intro=1`,
+    check: (dom) => (/<html[^>]*intro-on/.test(dom) || /class="intro"/.test(dom) ? 'açılış örtüsü kalmış' : null)
+  },
+  {
     name: 'ana sayfada dokuz test kartı var',
     url: (l) => url('home', l),
     check: (dom) => {

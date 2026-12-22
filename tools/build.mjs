@@ -1273,8 +1273,8 @@ for (const lang of LANGS) {
     kind: 'home', lang, active: 'tests',
     title: t(lang, 'home_doc_title'), desc: t(lang, 'home_doc_desc'),
     ogImage: ogFor('home', lang),
-    css: ['home.css'], main: homeMain(lang),
-    scripts: ['home.js'], inlineJs: runtime(lang, RUNTIME_KEYS.home, { CODE_URL: url('codeResult', lang) }),
+    css: ['home.css', 'intro.css'], main: homeMain(lang), intro: true,
+    scripts: ['intro.js', 'home.js'], inlineJs: runtime(lang, RUNTIME_KEYS.home, { CODE_URL: url('codeResult', lang) }),
     breadcrumb: [{ name: 'ShenTechin MED', url: absUrl('home', lang) }]
   }));
 
@@ -1316,7 +1316,7 @@ for (const lang of LANGS) {
   writePage(filePath('codeResult', lang), page({
     kind: 'codeResult', lang, noindex: true, active: 'code',
     title: t(lang, 'sc_doc_title'), desc: t(lang, 'sc_doc_desc'),
-    css: ['result.css', 'code-result.css', 'intake.css'], scripts: ['code.js'],
+    css: ['result.css', 'code-result.css', 'intake.css'], scripts: ['reveal.js', 'code.js'],
     inlineJs: runtime(lang, RUNTIME_KEYS.code, {
       CODE_PAGE_URL: url('shencode', lang),
       /* Çapraz tutarlılık: alt test → karşılık gelen sütun (+ adı). */
@@ -1502,7 +1502,7 @@ for (const lang of LANGS) {
    satırlar birleştirilmez — bkz. lib/minify.mjs). Elle düzenlemeyin.
    --------------------------------------------------------------- */
 
-const SCRIPTS = ['app', 'quiz', 'result', 'report', 'home', 'diagram', 'code', 'gallery'];
+const SCRIPTS = ['app', 'quiz', 'result', 'report', 'home', 'intro', 'motion', 'reveal', 'diagram', 'code', 'gallery'];
 for (const name of SCRIPTS) {
   write(`assets/js/${name}.js`,
     minifyJs(fs.readFileSync(path.join(ROOT, `assets/js/src/${name}.js`), 'utf8')) + '\n');

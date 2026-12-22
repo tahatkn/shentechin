@@ -65,7 +65,18 @@
       btn.addEventListener('click', function () {
         var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         try { w.localStorage.setItem(THEME_KEY, next); } catch (e) {}
-        applyTheme(next);
+        if (reduced || !d.startViewTransition) { applyTheme(next); return; }
+        var r = btn.getBoundingClientRect();
+        var x = r.left + r.width / 2, y = r.top + r.height / 2;
+        var far = Math.hypot(Math.max(x, w.innerWidth - x), Math.max(y, w.innerHeight - y));
+        var at = ' at ' + x + 'px ' + y + 'px)';
+        root.classList.add('iris');
+        var vt = d.startViewTransition(function () { applyTheme(next); });
+        vt.ready.then(function () {
+          root.animate({ clipPath: ['circle(0px' + at, 'circle(' + far + 'px' + at] },
+            { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' });
+        }).catch(function () {});
+        vt.finished.finally(function () { root.classList.remove('iris'); });
       });
     });
     /* Kullanıcı açık bir seçim yapmadıysa sistem tercihini izlemeyi sürdür. */

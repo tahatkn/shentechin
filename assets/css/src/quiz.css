@@ -68,6 +68,7 @@
 .shape__poly {
   fill: color-mix(in srgb, var(--tone, var(--brand)) 22%, transparent);
   stroke: var(--tone, var(--brand)); stroke-width: 2; stroke-linejoin: round;
+  transition: d var(--dur-3) var(--ease-out);
 }
 
 /* ---------- DEVAM ET ŞERİDİ ---------- */

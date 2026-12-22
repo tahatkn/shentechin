@@ -756,6 +756,31 @@ test('içerik: örnek soru gerçek soru bankasından geliyor', () => {
   }
 });
 
+test('hareket: konumu transform ile verilen öğeyi, son karesi transform:none olan animasyon ezmiyor', () => {
+  /* 2026-12-22: .code-orbit__node popIn ile oynuyordu; beş düğüm merkezde
+     yığılıyordu. Görsel testler hareketi kapattığı için hiç görünmedi. */
+  const css = read('assets/css/src/code.css');
+  assert.ok(!/\.code-orbit__node \{ animation: (popIn|fadeUp|slideUp)/.test(css), '.code-orbit__node konumunu silen bir animasyon kullanıyor');
+  /* Aynı view-transition-name iki öğede olursa sayfa geçişi tümüyle iptal olur. */
+  assert.match(read('assets/css/src/core.css'), /\.footer-brand \.logo, \.iris \.logo \{ view-transition-name: none; \}/, 'alt bilgi logosu geçiş adını paylaşıyor');
+});
+
+test('açılış sahnesi: yalnızca iki ana sayfada, kapatma yolları yerinde', () => {
+  for (const p of PAGES) {
+    const html = read(p.file);
+    assert.equal(/class="intro"/.test(html), p.kind === 'home', `${p.file}: açılış örtüsü yanlış sayfada`);
+    if (p.kind !== 'home') { assert.ok(!html.includes('intro.js'), `${p.file}: intro.js gereksiz iniyor`); continue; }
+    /* Karar betiği örtüden, örtü de menüden önce gelmeli: yoksa sayfa bir an görünüp kararır. */
+    const gate = html.indexOf("classList.add('intro-on')");
+    assert.ok(gate > 0 && gate < html.indexOf('class="intro"') && html.indexOf('class="intro"') < html.indexOf('class="navbar"'), `${p.file}: sıra bozuk`);
+    assert.ok(html.includes("!matchMedia('(prefers-reduced-motion: reduce)').matches&&"), `${p.file}: hareketi azalt denetimi yok`);
+    assert.match(html, /<button class="intro__skip" type="button">[^<]+</, `${p.file}: geç düğmesi yok`);
+    /* Betik inmezse örtü kendiliğinden kalkmalı ve JS'siz hiç görünmemeli. */
+    assert.ok(html.includes('.intro{display:none}') && html.includes('introBail .4s 2.6s forwards'), `${p.file}: emniyet kuralı yok`);
+  }
+  assert.match(read('assets/js/src/intro.js'), /OPEN = 3100, END = 4000;/, 'sahne süresi 4 saniye değil');
+});
+
 /* ===============================================================
    7. PERFORMANS BÜTÇESİ
    =============================================================== */
@@ -781,7 +806,7 @@ const BUDGET = {
      ekranında; home.js ve diagram.js yalnızca kendi sayfalarında iner. */
   jsGzip: {
     'app.js': 4.5 * 1024, 'quiz.js': 6.5 * 1024, 'result.js': 12 * 1024,
-    'report.js': 5.5 * 1024, 'home.js': 1.5 * 1024, 'diagram.js': 1 * 1024,
+    'report.js': 5.5 * 1024, 'home.js': 1.5 * 1024, 'intro.js': 5 * 1024, 'motion.js': 5 * 1024, 'reveal.js': 3 * 1024, 'diagram.js': 1 * 1024,
     /* ShenCode sonuç ekranı: kahraman, kod, beşgen, kaldıraç, döngüler,
        plan, beden bağlamı ve paylaşım kartı tek dosyada. */
     /* 2026-11-27: 10 → 12 KB — ilerleme, çapraz tutarlılık, görev kartı. */
